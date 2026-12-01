@@ -22,6 +22,7 @@ const eventos = [
     dias: -50, nombre: 'Marimbas en el Zócalo', artista: 'Marimba Orquesta Flor de Guiechachi', genero: 'Marimba',
     hora: '6:00 PM', lugar: 'Zócalo de Oaxaca', direccion: 'Plaza de la Constitución s/n, Centro, Oaxaca de Juárez',
     latitud: 17.0606, longitud: -96.7253, descripcion: 'Tarde de marimba y danzón frente al Palacio de Gobierno.',
+    imagen: '/eventos/marimba.jpg',
   },
   {
     dias: -28, nombre: 'Rock en la Plaza de la Danza', artista: 'Los Alebrijes Eléctricos', genero: 'Rock',
@@ -33,17 +34,20 @@ const eventos = [
     dias: -12, nombre: 'Sones para los Fieles Difuntos', artista: 'Ensamble Xquenda', genero: 'Son istmeño',
     hora: '9:00 PM', lugar: 'Panteón General de San Miguel', direccion: 'Calle Panteón General s/n, Centro, Oaxaca de Juárez',
     latitud: 17.0573, longitud: -96.714, descripcion: 'Concierto nocturno de sones y chilenas durante las celebraciones de Día de Muertos.',
+    imagen: '/eventos/muertos.jpg',
   },
   // proximos
   {
     dias: 7, nombre: 'Noche de Sones Istmeños', artista: 'Ensamble Viento del Istmo', genero: 'Son istmeño',
     hora: '7:30 PM', lugar: 'Teatro Macedonio Alcalá', direccion: 'Av. Independencia 900, Centro, Oaxaca de Juárez',
     latitud: 17.0627, longitud: -96.724, descripcion: 'Concierto de sones tradicionales del Istmo de Tehuantepec con marimba y jarana.',
+    imagen: '/eventos/son-istmeno.jpg',
   },
   {
     dias: 14, nombre: 'Festival Guelaguetza Sonora', artista: 'Banda Filarmónica Mixe Tlahui', genero: 'Banda de viento',
     hora: '5:00 PM', lugar: 'Auditorio Guelaguetza', direccion: 'Cerro del Fortín s/n, Oaxaca de Juárez',
     latitud: 17.07, longitud: -96.733, descripcion: 'Muestra de bandas filarmónicas de la Sierra Mixe al aire libre.',
+    imagen: '/eventos/banda-viento.jpg',
   },
   {
     dias: 20, nombre: 'Jazz entre Muros de Cantera', artista: 'Cuarteto Mezcal Azul', genero: 'Jazz',
@@ -55,6 +59,7 @@ const eventos = [
     dias: 22, nombre: 'Canciones del Valle', artista: 'Lila Guendaliza', genero: 'Trova',
     hora: '6:30 PM', lugar: 'Centro Cultural Santo Domingo', direccion: 'Macedonio Alcalá s/n esq. Gurrión, Centro, Oaxaca de Juárez',
     latitud: 17.0659, longitud: -96.7228, descripcion: 'Trova en zapoteco y español inspirada en los Valles Centrales.',
+    imagen: '/eventos/trova.jpg',
   },
   {
     dias: 29, nombre: 'Calenda Electrónica', artista: 'Colectivo Tlayuda Beat', genero: 'Electrónica',

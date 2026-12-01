@@ -16,6 +16,7 @@ import { enlaceRuta } from '../utils/mapas';
 import { fondoImagen } from '../utils/imagenes';
 import CuentaRegresiva from '../components/inicio/CuentaRegresiva';
 import TarjetaCartel from '../components/inicio/TarjetaCartel';
+import FotoEvento from '../components/eventos/FotoEvento';
 import MapaCercanos from '../components/inicio/MapaCercanos';
 import Loteria from '../components/inicio/Loteria';
 import '../styles/inicio.css';
@@ -123,6 +124,7 @@ const Home = () => {
     const km = distancia(evento);
     return (
       <Link key={evento.id} to={`/evento/${evento.id}`} className={`fila-evento${grupo === 'terminado' ? ' pasada' : ''}`}>
+        <FotoEvento evento={evento} className="fila-foto" />
         <span className="fila-fecha">
           <b>{dia}</b> {mes}
           <small>{semana}</small>

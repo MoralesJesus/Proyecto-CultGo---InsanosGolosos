@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { Evento } from '../../types';
 import { fondoImagen } from '../../utils/imagenes';
-import { articulo } from '../../utils/generos';
+import { articulo, dibujoDe } from '../../utils/generos';
 import { partesFecha } from '../../utils/formato';
 import { MusicaLoteria } from '../../utils/musicaLoteria';
 import '../../styles/loteria.css';
@@ -36,17 +36,7 @@ const guardarSilencio = (valor: boolean) => {
   }
 };
 
-// dibujo de la carta cuando el evento no tiene foto
-const DIBUJOS: [RegExp, string][] = [
-  [/rock|metal|punk/, '🎸'],
-  [/jazz|blues/, '🎷'],
-  [/banda|viento|filarm/, '🎺'],
-  [/marimba/, '🎼'],
-  [/son|chilena|danz/, '💃'],
-  [/electr|techno|house/, '🎧'],
-  [/trova|canci|cantautor/, '🎤'],
-];
-const dibujoDe = (genero: string) => DIBUJOS.find(([re]) => re.test(genero.toLowerCase()))?.[1] ?? '🎵';
+
 
 // lo que "canta" el griton de la loteria al voltear la carta
 const GRITOS = [

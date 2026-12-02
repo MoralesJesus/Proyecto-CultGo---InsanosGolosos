@@ -3,8 +3,21 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 // las fotos subidas desde el panel se guardan en el backend ("/uploads/abc.jpg");
 // las de ejemplo viven en el frontend ("/eventos/rock.jpg") y los links externos se usan tal cual
 export const urlImagen = (imagen?: string) => {
-  if (!imagen) return undefined;
-  return imagen.startsWith("/uploads/") ? `${API_URL}${imagen}` : imagen;
+  let ruta = imagen?.trim().replace(/\\/g, "/");
+  if (!ruta) return undefined;
+
+  // links guardados con "localhost" solo funcionan en la laptop; en un celular "localhost"
+  // es el propio celular. Se quita el servidor y se queda solo la ruta ("/eventos/rock.jpg")
+  const local = ruta.match(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/.*)$/i);
+  if (local) ruta = local[3];
+
+  // links externos (https://...) y fotos en base64 se usan tal cual
+  if (/^(https?:|data:|blob:)/i.test(ruta)) return ruta;
+
+  // "eventos/rock.jpg" o "public/eventos/rock.jpg" -> "/eventos/rock.jpg"
+  ruta = "/" + ruta.replace(/^\.?\//, "").replace(/^public\//, "");
+
+  return ruta.startsWith("/uploads/") ? `${API_URL}${ruta}` : ruta;
 };
 
 const TIPOS_PERMITIDOS = ["image/jpeg", "image/png", "image/webp"];

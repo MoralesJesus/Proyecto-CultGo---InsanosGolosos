@@ -4,7 +4,7 @@ import Buscador from '../components/buscador/Buscador';
 import FiltroFecha from '../components/filtros/FiltroFecha';
 import { useEventos } from '../context/useEventos';
 import { calcularDistancia } from '../utils/distancia';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { cerrarSesion } from '../services/firebase';
 import { esAdmin } from '../config/admins';
 import Footer from '../components/layout/Footer';
@@ -13,10 +13,12 @@ import { fechaHora, ordenarAgenda } from '../utils/agenda';
 import type { EventoEnAgenda } from '../utils/agenda';
 import { partesFecha } from '../utils/formato';
 import { enlaceRuta } from '../utils/mapas';
-import { urlImagen } from '../utils/imagenes';
+import { fondoImagen } from '../utils/imagenes';
 import CuentaRegresiva from '../components/inicio/CuentaRegresiva';
 import TarjetaCartel from '../components/inicio/TarjetaCartel';
+import FotoEvento from '../components/eventos/FotoEvento';
 import MapaCercanos from '../components/inicio/MapaCercanos';
+import Loteria from '../components/inicio/Loteria';
 import '../styles/inicio.css';
 
 // convierte "20/10/2026" a "2026-10-20" para poder comparar con el input tipo date
@@ -105,8 +107,11 @@ const Home = () => {
   // evento destacado de la portada: el mas proximo de TODOS (no depende de los filtros)
   const todos = ordenarAgenda(eventos);
   const destacado: EventoEnAgenda | undefined = todos.semana[0] ?? todos.proximo[0];
+  // eventos que aun no pasan, para el mazo de la loteria
+  const proximos = [...todos.semana, ...todos.proximo].map((item) => item.evento);
+  const proximosIds = proximos.map((e) => e.id).join(',');
   const inicioDestacado = destacado ? fechaHora(destacado.evento) : null;
-  const imagenDestacado = destacado ? urlImagen(destacado.evento.imagen) : undefined;
+  const imagenDestacado = destacado ? fondoImagen(destacado.evento.imagen) : undefined;
   const cuandoDestacado = (item: EventoEnAgenda) => {
     if (item.etiqueta && item.grupo === 'semana') return item.etiqueta.replace(' · Reprogramado', '');
     const { semana, dia, mes } = partesFecha(item.evento.fecha);
@@ -119,6 +124,7 @@ const Home = () => {
     const km = distancia(evento);
     return (
       <Link key={evento.id} to={`/evento/${evento.id}`} className={`fila-evento${grupo === 'terminado' ? ' pasada' : ''}`}>
+        <FotoEvento evento={evento} className="fila-foto" />
         <span className="fila-fecha">
           <b>{dia}</b> {mes}
           <small>{semana}</small>
@@ -144,7 +150,7 @@ const Home = () => {
       {/* ---------- portada con el proximo evento ---------- */}
       <header className="inicio-hero">
         {imagenDestacado && (
-          <div className="hero-foto" style={{ backgroundImage: `url(${imagenDestacado})` }} aria-hidden="true" />
+          <div className="hero-foto" style={{ backgroundImage: imagenDestacado }} aria-hidden="true" />
         )}
         <div className="reflector reflector-1" aria-hidden="true" />
         <div className="reflector reflector-2" aria-hidden="true" />
@@ -215,6 +221,10 @@ const Home = () => {
           )}
         </div>
       </header>
+
+      {/* ---------- loteria: un evento al azar de los que vienen ---------- */}
+      {/* el key hace que se vuelva a repartir si cambian los eventos (se cargaron o se edito uno) */}
+      <Loteria key={proximosIds} eventos={proximos} />
 
       {/* ---------- buscador y filtros ---------- */}
       <section id="eventos" className="inicio-filtros" aria-label="Buscar y filtrar eventos">

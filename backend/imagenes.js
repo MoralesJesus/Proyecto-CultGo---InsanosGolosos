@@ -43,7 +43,8 @@ module.exports = (app, pool, { requiereAdmin, requiereUsuario }) => {
     express.static(CARPETA, {
       maxAge: '7d',
       index: false,
-      setHeaders: (res) => res.set('X-Content-Type-Options', 'nosniff'),
+      dotfiles: 'deny',
+      setHeaders: (res) => res.set({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" }),
     })
   );
 
@@ -76,9 +77,11 @@ module.exports = (app, pool, { requiereAdmin, requiereUsuario }) => {
     res.status(201).json({ url });
   };
 
-  app.post('/api/imagenes', express.json({ limit: '5mb' }), requiereAdmin, guardarImagen);
+  // primero se revisa la sesion y despues se lee el cuerpo: asi nadie sin cuenta
+  // puede hacer que el servidor lea y procese 5 MB en cada peticion
+  app.post('/api/imagenes', requiereAdmin, express.json({ limit: '5mb' }), guardarImagen);
 
-  app.post('/api/imagenes/usuario', express.json({ limit: '5mb' }), requiereUsuario, async (req, res) => {
+  app.post('/api/imagenes/usuario', requiereUsuario, express.json({ limit: '5mb' }), async (req, res) => {
     try {
       const { rows: [{ hoy }] } = await pool.query(
         "SELECT COUNT(*)::int AS hoy FROM imagenes WHERE uid = $1 AND creado_en > NOW() - INTERVAL '1 day';",

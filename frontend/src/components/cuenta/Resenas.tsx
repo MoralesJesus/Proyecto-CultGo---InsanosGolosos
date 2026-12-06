@@ -8,7 +8,6 @@ import { borrarResena, guardarResena, obtenerResenas, subirImagenUsuario } from 
 import { esExpirado } from "../../utils/formato";
 import { urlImagen } from "../../utils/imagenes";
 import CampoImagen from "../admin/CampoImagen";
-import { esAdmin } from "../../config/admins";
 import Dialogo from "../comun/Dialogo";
 import { EsqueletoLista } from "../comun/Esqueletos";
 import Avatar from "../comun/Avatar";
@@ -26,7 +25,7 @@ const fechaCorta = (iso: string) =>
 // reseñas del evento: todos las leen; para escribir una se necesita cuenta y que el evento ya haya sido
 export default function Resenas({ evento }: { evento: Evento }) {
   const { user } = useAuth();
-  const { lista: hayCuenta, foto: fotoPropia } = useCuenta();
+  const { lista: hayCuenta, foto: fotoPropia, esAdmin } = useCuenta();
   const pedirCuenta = useRequiereCuenta();
 
   const [resenas, setResenas] = useState<Resena[]>([]);
@@ -193,7 +192,7 @@ export default function Resenas({ evento }: { evento: Evento }) {
                   <img src={urlImagen(r.foto)} alt={`Foto de ${r.propia ? "tu reseña" : r.autor}`} className="resena-foto" loading="lazy" decoding="async" />
                 </a>
               )}
-              {(r.propia || esAdmin(user?.email)) && (
+              {(r.propia || esAdmin) && (
                 <button type="button" className="resena-borrar" onClick={() => setPorBorrar(r)}>
                   Borrar
                 </button>

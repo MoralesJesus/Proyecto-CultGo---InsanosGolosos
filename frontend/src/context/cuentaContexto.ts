@@ -6,6 +6,10 @@ import type { Evento, Seguido, TipoSeguido } from "../types";
 export interface CuentaContextType {
   // true cuando hay sesion verificada y ya se cargaron sus datos
   lista: boolean;
+  // true si no se pudieron cargar los datos (backend apagado o sin internet)
+  fallo: boolean;
+  // lo decide el backend (ADMIN_CORREOS); la lista de correos ya no esta en el frontend
+  esAdmin: boolean;
   favoritos: number[];
   recordatorios: number[];
   seguidos: Seguido[];
@@ -24,6 +28,8 @@ export interface CuentaContextType {
 
 export const CuentaContext = createContext<CuentaContextType>({
   lista: false,
+  fallo: false,
+  esAdmin: false,
   favoritos: [],
   recordatorios: [],
   seguidos: [],

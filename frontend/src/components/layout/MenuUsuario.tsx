@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { User } from "firebase/auth";
 import { cerrarSesion } from "../../services/firebase";
-import { esAdmin } from "../../config/admins";
 import { useCuenta } from "../../context/useCuenta";
 import Avatar from "../comun/Avatar";
 
@@ -12,7 +11,7 @@ export default function MenuUsuario({ user }: { user: User }) {
   const [abierto, setAbierto] = useState(false);
   const cajaRef = useRef<HTMLDivElement>(null);
   const nombre = user.displayName || user.email || "Mi cuenta";
-  const { foto } = useCuenta();
+  const { foto, esAdmin } = useCuenta();
 
   // se cierra al tocar fuera o con Escape
   useEffect(() => {
@@ -50,7 +49,7 @@ export default function MenuUsuario({ user }: { user: User }) {
           <p className="menu-usuario-correo">{user.email}</p>
           <Link to="/mi-cuenta" role="menuitem" onClick={cerrar}>Mi cuenta</Link>
           <Link to="/proponer" role="menuitem" onClick={cerrar}>Proponer un evento</Link>
-          {esAdmin(user.email) && (
+          {esAdmin && (
             <Link to="/admin" role="menuitem" onClick={cerrar} className="menu-usuario-admin">Panel de admin</Link>
           )}
           <button

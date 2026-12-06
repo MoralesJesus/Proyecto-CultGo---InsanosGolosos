@@ -4,13 +4,15 @@ require('dotenv').config();
 process.env.TZ = require('./fechas').ZONA_HORARIA;
 
 const express = require('express');
-const cors = require('cors');
 const pool = require('./db');
+const seguridad = require('./seguridad');
 const { requiereAdmin, requiereUsuario } = require('./auth');
 const { fechaValida, horaValida, fechaABD, horaABD, fechaDeBD, horaDeBD } = require('./fechas');
+const { validarTextosYEnlaces } = require('./validar');
 
 const app = express();
-app.use(cors());
+// CORS, cabeceras de seguridad y limite de peticiones (ver seguridad.js)
+seguridad.antes(app);
 
 // fotos subidas desde el panel (va antes de express.json porque acepta archivos mas grandes)
 require('./imagenes')(app, pool, { requiereAdmin, requiereUsuario });
@@ -19,7 +21,7 @@ require('./imagenes')(app, pool, { requiereAdmin, requiereUsuario });
 // cuenta.js lo recorta a 200 KB antes de guardarlo
 app.use('/api/cuenta/historial', express.json({ limit: '1mb' }));
 
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 
 // Campos del evento: nombre en la API (frontend) -> columna en PostgreSQL
 const CAMPOS = {
@@ -86,9 +88,14 @@ const validarEvento = (datos) => {
   for (const [campo, limite] of [['latitud', 90], ['longitud', 180]]) {
     if (campo in datos && datos[campo] !== null) {
       const valor = Number(datos[campo]);
-      if (Number.isNaN(valor) || Math.abs(valor) > limite) errores.push(`${NOMBRES[campo]} no es válida`);
+      if (datos[campo] === '' || typeof datos[campo] === 'boolean' || !Number.isFinite(valor) || Math.abs(valor) > limite) {
+        errores.push(`${NOMBRES[campo]} no es válida`);
+      }
     }
   }
+  // que los textos sean texto (no listas ni objetos) y no pasen del tamano de la columna,
+  // y que los enlaces y la foto no puedan ser "javascript:..." (ver validar.js)
+  errores.push(...validarTextosYEnlaces(datos));
   return errores;
 };
 
@@ -106,7 +113,8 @@ const errorBD = (res, contexto, error) => {
 
 const leerId = (req, res) => {
   const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0) {
+  // 2147483647 es el id mas grande que cabe en la columna (SERIAL)
+  if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
     res.status(400).json({ error: 'Ese evento no existe' });
     return null;
   }
@@ -221,5 +229,10 @@ const cuenta = require('./cuenta')(app, pool, { aEvento, validarEvento, valorBD,
 // ---------- Asistente con IA (ver asistente.js) ----------
 require('./asistente')(app, pool, aEvento);
 
+// rutas que no existen y errores: siempre en JSON y sin detalles internos
+seguridad.despues(app);
+
+// en el hosting conviene HOST=127.0.0.1 para que solo Nginx pueda llegar al backend
 const PUERTO = process.env.PORT || 3000;
-app.listen(PUERTO, () => console.log(`Servidor corriendo en el puerto ${PUERTO}`));
+const HOST = process.env.HOST || undefined;
+app.listen(PUERTO, HOST, () => console.log(`Servidor corriendo en el puerto ${PUERTO}`));

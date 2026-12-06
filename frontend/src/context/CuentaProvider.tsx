@@ -23,7 +23,12 @@ export function CuentaProvider({ children }: { children: ReactNode }) {
   const [seguidosGuardados, setSeguidos] = useState<Seguido[]>([]);
   const [fotoGuardada, setFoto] = useState<string | null>(null);
   const [miembroDesdeGuardado, setMiembroDesde] = useState<string | null>(null);
+  const [esAdminGuardado, setEsAdmin] = useState(false);
+  // uid cuya carga fallo
+  const [falloDe, setFalloDe] = useState<string | null>(null);
   const lista = verificado && !!uid && cargadoDe === uid;
+  const fallo = verificado && !!uid && falloDe === uid && !lista;
+  const esAdmin = lista && esAdminGuardado;
   const favoritos = lista ? favoritosGuardados : [];
   const recordatorios = lista ? recordatoriosGuardados : [];
   const seguidos = lista ? seguidosGuardados : [];
@@ -42,9 +47,13 @@ export function CuentaProvider({ children }: { children: ReactNode }) {
         setSeguidos(datos.seguidos);
         setFoto(datos.foto ?? null);
         setMiembroDesde(datos.miembroDesde ?? null);
+        setEsAdmin(datos.esAdmin === true);
         setCargadoDe(uid);
       })
-      .catch((e) => console.error("No se pudo cargar la cuenta:", e));
+      .catch((e) => {
+        console.error("No se pudo cargar la cuenta:", e);
+        if (vigente) setFalloDe(uid);
+      });
     return () => {
       vigente = false;
     };
@@ -132,6 +141,8 @@ export function CuentaProvider({ children }: { children: ReactNode }) {
     <CuentaContext.Provider
       value={{
         lista,
+        fallo,
+        esAdmin,
         favoritos,
         recordatorios,
         seguidos,

@@ -9,6 +9,8 @@ export const enlaceLogin = (volver?: string, registro = false) => {
   return texto ? `/login?${texto}` : "/login";
 };
 
-// solo se regresa a rutas de esta misma pagina ("/evento/3"), nunca a otro sitio
+// solo se regresa a rutas de esta misma pagina ("/evento/3"), nunca a otro sitio.
+// Ojo: el navegador ignora tabuladores y saltos de linea en los enlaces, asi que
+// "/\t/sitio-malo.com" terminaria en "//sitio-malo.com"; por eso se rechazan espacios y "\"
 export const destinoSeguro = (volver: string | null) =>
-  volver && /^\/(?![/\\])/.test(volver) ? volver : "/";
+  volver && /^\/(?![/\\])[^\s\\]*$/.test(volver) ? volver : "/";

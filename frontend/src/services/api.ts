@@ -4,7 +4,7 @@ import { auth } from "./firebase";
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
 // si hay sesion se manda el token de Firebase; el backend decide que puede hacer cada quien
-const encabezados = async (): Promise<HeadersInit> => {
+export const encabezados = async (): Promise<HeadersInit> => {
   const token = await auth.currentUser?.getIdToken();
   return {
     "Content-Type": "application/json",

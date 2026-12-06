@@ -136,7 +136,7 @@ const guardar = (clave: string, valor: unknown) => {
 // boton flotante con una ventanita de chat; es una funcion extra:
 // si la IA no responde, la pagina y los filtros siguen funcionando igual
 const Asistente = ({ onVerEnPagina }: Props) => {
-  const [abierto, setAbierto] = useState<boolean>(() => leerGuardado(CLAVE_ABIERTO, false));
+  const [quiereAbrir, setAbierto] = useState<boolean>(() => leerGuardado(CLAVE_ABIERTO, false));
   const [mensajes, setMensajes] = useState<Mensaje[]>(() => leerGuardado(CLAVE_CHAT, [SALUDO]));
   const [texto, setTexto] = useState('');
   const [pensando, setPensando] = useState(false);
@@ -157,6 +157,8 @@ const Asistente = ({ onVerEnPagina }: Props) => {
   const { user } = useAuth();
   const pedirCuenta = useRequiereCuenta();
   const uidCuenta = user?.emailVerified ? user.uid : null;
+  // el chat solo se abre con cuenta verificada (si cierra sesion, se cierra solo)
+  const abierto = quiereAbrir && !!uidCuenta;
   // uid cuyo historial ya se cargo (antes de cargarlo no se guarda, para no borrarlo)
   const [historialDe, setHistorialDe] = useState<string | null>(null);
 
@@ -245,12 +247,18 @@ const Asistente = ({ onVerEnPagina }: Props) => {
     };
   }, [abierto]);
 
-  const alternar = () => setAbierto((a) => !a);
+  const alternar = () => {
+    if (abierto) return setAbierto(false);
+    setGlobo(false);
+    // sin cuenta verificada sale el aviso para iniciar sesion o verificar el correo
+    if (!pedirCuenta('usar el asistente de eventos')) return;
+    setAbierto(true);
+  };
 
   const estadoRobot = pensando || buscandoUbicacion ? 'pensando' : feliz ? 'feliz' : 'reposo';
 
   useEffect(() => guardar(CLAVE_CHAT, mensajes.slice(-MAX_MENSAJES)), [mensajes]);
-  useEffect(() => guardar(CLAVE_ABIERTO, abierto), [abierto]);
+  useEffect(() => guardar(CLAVE_ABIERTO, quiereAbrir), [quiereAbrir]);
 
   const nuevaConversacion = () => {
     if (ocupadoRef.current) return;
@@ -458,16 +466,6 @@ const Asistente = ({ onVerEnPagina }: Props) => {
             )}
             <div ref={finRef} />
           </div>
-
-          {!uidCuenta && mensajes.length > 1 && (
-            <button
-              type="button"
-              className="asistente-guardar-historial"
-              onClick={() => pedirCuenta('guardar tu historial del asistente y verlo en cualquier dispositivo')}
-            >
-              Inicia sesión para guardar esta conversación
-            </button>
-          )}
 
           <form className="asistente-formulario" onSubmit={alEnviar}>
             <input

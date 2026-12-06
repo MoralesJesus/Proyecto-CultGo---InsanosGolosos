@@ -772,23 +772,27 @@ const { crearLimitador } = require('./seguridad');
 const LIMITE_POR_MINUTO = Number(process.env.ASISTENTE_POR_MINUTO) || 20;
 const LIMITE_TOTAL_POR_MINUTO = Number(process.env.ASISTENTE_TOTAL_POR_MINUTO) || 300;
 const porIp = crearLimitador({ maximo: LIMITE_POR_MINUTO, ventanaMs: 60000 });
+const porCuenta = crearLimitador({ maximo: LIMITE_POR_MINUTO, ventanaMs: 60000 });
 const enTotal = crearLimitador({ maximo: LIMITE_TOTAL_POR_MINUTO, ventanaMs: 60000 });
 
-const excedioLimite = (ip) => porIp(ip) || enTotal('todos');
+const excedioLimite = (ip, uid) => porIp(ip) || porCuenta(uid) || enTotal('todos');
 
 // ======================================================================
 // ruta
 // ======================================================================
 
 // se registra desde server.js:  require('./asistente')(app, pool, aEvento);
+// solo con cuenta verificada (asi cada mensaje queda ligado a una persona)
+const { requiereUsuario } = require('./auth');
+
 module.exports = (app, pool, aEvento) => {
-  app.post('/api/asistente', async (req, res) => {
+  app.post('/api/asistente', requiereUsuario, async (req, res) => {
     const mensaje = String(req.body?.mensaje ?? '').trim();
     if (!mensaje) return res.status(400).json({ error: 'Escribe un mensaje' });
     if (mensaje.length > MAX_MENSAJE) {
       return res.status(400).json({ error: `El mensaje es muy largo (máximo ${MAX_MENSAJE} caracteres)` });
     }
-    if (excedioLimite(req.ip)) {
+    if (excedioLimite(req.ip, req.usuario.uid)) {
       return res.status(429).json({ error: 'Vas muy rápido, espera un momento y vuelve a intentar' });
     }
 

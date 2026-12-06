@@ -1,7 +1,8 @@
 import type { Evento } from "../types";
+import { API_URL, encabezados } from "./api";
 
 // el asistente vive en el backend (backend/asistente.js); la clave de la IA nunca llega al navegador
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+// y solo responde a personas con cuenta verificada (se manda el token de Firebase)
 
 export interface Ubicacion {
   lat: number;
@@ -43,7 +44,7 @@ export const preguntarAsistente = async (
 ): Promise<RespuestaAsistente> => {
   const respuesta = await fetch(`${API_URL}/api/asistente`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: await encabezados(),
     body: JSON.stringify({
       mensaje,
       ...(ubicacion ? { ubicacion } : {}),

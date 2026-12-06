@@ -13,7 +13,9 @@ import {
 
 const firebaseConfig = {
   apiKey: "AIzaSyCMwib5uWibmec000N5HOSTomnwWMAssjo",
-  authDomain: "cultgo.firebaseapp.com",
+  // en el servidor se usa el dominio de la pagina (Nginx pasa /__/auth a Firebase);
+  // asi el login con Google funciona en iPhone, que bloquea el de firebaseapp.com
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "cultgo.firebaseapp.com",
   projectId: "cultgo",
   storageBucket: "cultgo.firebasestorage.app",
   messagingSenderId: "635309301187",

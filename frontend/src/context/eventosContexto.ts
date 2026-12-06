@@ -9,6 +9,8 @@ export interface EventosContextType {
   agregar: (datos: Omit<Evento, "id">) => Promise<Evento>;
   editar: (evento: Evento) => Promise<void>;
   borrar: (id: number) => Promise<void>;
+  // vuelve a pedir la lista (por ejemplo, despues de publicar una propuesta)
+  recargar: () => Promise<void>;
 }
 
 export const EventosContext = createContext<EventosContextType>({
@@ -20,4 +22,5 @@ export const EventosContext = createContext<EventosContextType>({
   },
   editar: async () => {},
   borrar: async () => {},
+  recargar: async () => {},
 });

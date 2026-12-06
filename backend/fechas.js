@@ -61,4 +61,16 @@ const horaDeBD = (valor) => {
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${sufijo}`;
 };
 
-module.exports = { fechaValida, horaValida, fechaABD, horaABD, fechaDeBD, horaDeBD };
+// ---------- "hoy" en Oaxaca ----------
+// El servidor y la base pueden estar en otra zona horaria (por ejemplo UTC): ahi, desde las
+// 6 PM de Oaxaca ya es "mañana". Por eso "hoy" siempre se calcula con la hora de Oaxaca.
+const ZONA_HORARIA = 'America/Mexico_City';
+
+// para usar dentro de SQL en lugar de CURRENT_DATE
+const HOY_SQL = `(NOW() AT TIME ZONE '${ZONA_HORARIA}')::date`;
+
+// fecha de hoy en Oaxaca como "2026-10-20" (el mismo formato que regresa la base)
+const hoyISO = (ahora = new Date()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_HORARIA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ahora);
+
+module.exports = { fechaValida, horaValida, fechaABD, horaABD, fechaDeBD, horaDeBD, ZONA_HORARIA, HOY_SQL, hoyISO };

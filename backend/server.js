@@ -1,5 +1,8 @@
 require('dotenv').config();
 
+// Node calcula "hoy" con la hora de Oaxaca aunque el servidor este en otra zona (por ejemplo UTC)
+process.env.TZ = require('./fechas').ZONA_HORARIA;
+
 const express = require('express');
 const cors = require('cors');
 const pool = require('./db');
@@ -10,7 +13,11 @@ const app = express();
 app.use(cors());
 
 // fotos subidas desde el panel (va antes de express.json porque acepta archivos mas grandes)
-require('./imagenes')(app, { requiereAdmin, requiereUsuario });
+require('./imagenes')(app, pool, { requiereAdmin, requiereUsuario });
+
+// el historial del asistente lleva los eventos de cada respuesta y pesa mas que lo normal;
+// cuenta.js lo recorta a 200 KB antes de guardarlo
+app.use('/api/cuenta/historial', express.json({ limit: '1mb' }));
 
 app.use(express.json());
 
@@ -118,12 +125,12 @@ app.get('/api/eventos', async (req, res) => {
   }
 });
 
-// Crear un evento (solo administradores)
-app.post('/api/eventos', requiereAdmin, async (req, res) => {
-  const datos = req.body ?? {};
+// Revisa un evento nuevo y arma el INSERT. Regresa { errores } o { query, valores }.
+// (tambien lo usa cuenta.js para publicar una propuesta dentro de una transaccion)
+const prepararNuevoEvento = (datos = {}) => {
   const faltantes = OBLIGATORIOS.filter((c) => !(c in datos));
   const errores = [...faltantes.map((c) => `Falta ${NOMBRES[c]}`), ...validarEvento(datos)];
-  if (errores.length) return res.status(400).json({ error: errores.join('. ') });
+  if (errores.length) return { errores };
 
   const campos = Object.keys(CAMPOS).filter((c) => datos[c] !== undefined);
   const query = `
@@ -131,8 +138,15 @@ app.post('/api/eventos', requiereAdmin, async (req, res) => {
     VALUES (${campos.map((_, i) => `$${i + 1}`).join(', ')})
     RETURNING *;
   `;
+  return { query, valores: campos.map((c) => valorBD(c, datos[c])) };
+};
+
+// Crear un evento (solo administradores)
+app.post('/api/eventos', requiereAdmin, async (req, res) => {
+  const { errores, query, valores } = prepararNuevoEvento(req.body ?? {});
+  if (errores) return res.status(400).json({ error: errores.join('. ') });
   try {
-    const { rows } = await pool.query(query, campos.map((c) => valorBD(c, datos[c])));
+    const { rows } = await pool.query(query, valores);
     res.status(201).json(aEvento(rows[0]));
     cuenta.avisarSeguidores(rows[0].id);
   } catch (error) {
@@ -202,7 +216,7 @@ for (const ruta of ['/api/eventos/:id', '/api/events/:id']) {
 
 // ---------- Funciones con cuenta (ver cuenta.js) ----------
 // (las rutas de eventos de arriba usan "cuenta" solo cuando ya corre el servidor)
-const cuenta = require('./cuenta')(app, pool, { aEvento, validarEvento, valorBD });
+const cuenta = require('./cuenta')(app, pool, { aEvento, validarEvento, valorBD, prepararNuevoEvento });
 
 // ---------- Asistente con IA (ver asistente.js) ----------
 require('./asistente')(app, pool, aEvento);

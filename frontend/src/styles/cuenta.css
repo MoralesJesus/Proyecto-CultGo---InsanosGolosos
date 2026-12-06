@@ -1113,51 +1113,6 @@
   padding-bottom: 6px;
 }
 
-/* numeros: tambien sirven para cambiar de pestaña */
-.perfil-numeros {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--e-3);
-}
-
-.perfil-numero {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: var(--e-4) var(--e-5);
-  font: inherit;
-  text-align: left;
-  color: var(--texto-suave);
-  background-color: var(--anil-800);
-  border: 1px solid var(--borde);
-  border-radius: 16px;
-  cursor: pointer;
-  transition: border-color var(--rapido), transform var(--rapido), background-color var(--rapido);
-}
-
-.perfil-numero b {
-  font-family: var(--fuente-titulo);
-  font-size: 40px;
-  font-weight: 900;
-  line-height: 1;
-  color: #fff;
-}
-
-.perfil-numero:hover {
-  border-color: var(--borde-fuerte);
-  transform: translateY(-2px);
-}
-
-.perfil-numero.activo {
-  background-color: var(--anil-700);
-  border-color: var(--cempasuchil);
-}
-
-.perfil-numero.activo b {
-  color: var(--cempasuchil);
-}
-
 /* cuerpo: menu lateral + contenido */
 .perfil-cuerpo {
   display: grid;
@@ -1232,13 +1187,6 @@
   background-color: #14131f;
 }
 
-/* la ultima opcion (Ajustes) separada de las demas */
-.perfil-menu-lista li:last-child {
-  margin-top: var(--e-2);
-  padding-top: var(--e-2);
-  border-top: 1px solid var(--borde);
-}
-
 .perfil-panel {
   min-height: 260px;
 }
@@ -1250,127 +1198,6 @@
   line-height: 1;
   text-transform: uppercase;
   color: #fff;
-}
-
-.perfil-subtitulo {
-  margin: var(--e-6) 0 var(--e-3);
-  font-size: 18px;
-  color: #fff;
-}
-
-/* resumen: tarjeta del proximo evento */
-.perfil-proximo {
-  display: flex;
-  align-items: stretch;
-  overflow: hidden;
-  color: inherit;
-  text-decoration: none;
-  background-color: var(--anil-800);
-  border: 1px solid var(--borde);
-  border-radius: 16px;
-  transition: border-color var(--rapido), transform var(--rapido);
-}
-
-.perfil-proximo:hover {
-  color: inherit;
-  border-color: var(--cempasuchil);
-  transform: translateY(-2px);
-}
-
-.perfil-proximo-foto {
-  flex-shrink: 0;
-  width: 190px;
-  min-height: 130px;
-}
-
-.perfil-proximo-info {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: var(--e-4) var(--e-5);
-}
-
-.perfil-proximo-info b {
-  font-size: 22px;
-  line-height: 1.2;
-  color: #fff;
-}
-
-.perfil-proximo-info small {
-  color: var(--texto-suave);
-}
-
-.perfil-proximo-info .perfil-proximo-aviso {
-  color: var(--cantera);
-}
-
-.perfil-proximo-ver {
-  align-self: center;
-  padding: 0 var(--e-5);
-  font-weight: 700;
-  color: var(--cempasuchil);
-}
-
-.perfil-cartel-etiqueta.destacada {
-  color: #14131f;
-  background-color: var(--cempasuchil);
-}
-
-/* ajustes */
-.perfil-ajustes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--e-3);
-}
-
-.perfil-ajuste {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--e-4);
-  padding: var(--e-4) var(--e-5);
-  background-color: var(--anil-800);
-  border: 1px solid var(--borde);
-  border-radius: 16px;
-}
-
-.perfil-ajuste-avatar {
-  width: 64px;
-  height: 64px;
-  font-size: 28px;
-}
-
-.perfil-ajuste-texto {
-  flex: 1;
-  min-width: 220px;
-}
-
-.perfil-ajuste-texto h2 {
-  margin: 0 0 4px;
-  font-size: 17px;
-  color: #fff;
-}
-
-.perfil-ajuste-texto p {
-  margin: 0;
-  color: var(--texto-suave);
-}
-
-.perfil-ajuste-texto b {
-  color: var(--texto);
-}
-
-.perfil-ajuste-botones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--e-2);
-}
-
-.accion-evento.peligro {
-  color: #ff8fa6;
-  border-color: rgba(210, 61, 92, 0.5);
 }
 
 /* tablet y celular: el menu se vuelve una barra que se desliza */
@@ -1399,32 +1226,11 @@
     white-space: nowrap;
   }
 
-  .perfil-menu-lista li:last-child {
-    margin: 0;
-    padding: 0 0 0 6px;
-    border-top: none;
-    border-left: 1px solid var(--borde);
-  }
-
   .perfil-panel-titulo {
     font-size: 28px;
   }
 }
 
-@media (max-width: 640px) {
-  .perfil-proximo {
-    flex-direction: column;
-  }
-
-  .perfil-proximo-foto {
-    width: 100%;
-    height: 150px;
-  }
-
-  .perfil-proximo-ver {
-    display: none;
-  }
-}
 
 .perfil-nota {
   margin: 0 0 var(--e-3);
@@ -1622,13 +1428,5 @@
     width: 100px;
     height: 100px;
     font-size: 44px;
-  }
-
-  .perfil-numeros {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .perfil-numero b {
-    font-size: 32px;
   }
 }

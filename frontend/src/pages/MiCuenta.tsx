@@ -8,8 +8,6 @@ import { useEventos } from "../context/useEventos";
 import { misPropuestas, misResenas } from "../services/cuentaService";
 import { cerrarSesion } from "../services/firebase";
 import { esExpirado, fechaLarga, partesFecha } from "../utils/formato";
-import { clasificar } from "../utils/agenda";
-import { normalizar } from "../utils/texto";
 import { fondoImagen } from "../utils/imagenes";
 import BotonFavorito from "../components/cuenta/BotonFavorito";
 import FotoEvento from "../components/eventos/FotoEvento";
@@ -22,23 +20,19 @@ const TEXTO_ESTADO = { pendiente: "En revisión", aprobada: "Publicada", rechaza
 
 // iconos de linea para el menu lateral (24x24, trazo de 2px)
 const ICONOS = {
-  resumen: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   favoritos: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z",
   recordatorios: "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4l2-2ZM10 21h4",
   sigues: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M16 11l2 2 4-4",
   resenas: "m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z",
   propuestas: "M12 5v14M5 12h14",
-  ajustes: "M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4",
 };
 
 const SECCIONES = [
-  { id: "resumen", titulo: "Resumen" },
   { id: "favoritos", titulo: "Favoritos" },
   { id: "recordatorios", titulo: "Recordatorios" },
   { id: "sigues", titulo: "Sigues" },
   { id: "resenas", titulo: "Reseñas" },
   { id: "propuestas", titulo: "Propuestas" },
-  { id: "ajustes", titulo: "Ajustes" },
 ] as const;
 type Seccion = (typeof SECCIONES)[number]["id"];
 
@@ -48,7 +42,6 @@ const Icono = ({ seccion }: { seccion: Seccion }) => (
   </svg>
 );
 
-const cuandoEs = (dias: number) => (dias === 0 ? "¡Hoy!" : dias === 1 ? "Mañana" : `En ${dias} días`);
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const miembroDesdeTexto = (iso: string | null) => {
@@ -153,30 +146,11 @@ export default function MiCuenta() {
   const fondoPortada = proximoConFoto ? fondoImagen(proximoConFoto.imagen) : undefined;
 
   const pedida = params.get("seccion");
-  const seccion: Seccion = SECCIONES.some((s) => s.id === pedida) ? (pedida as Seccion) : "resumen";
-  const irA = (id: Seccion) => setParams(id === "resumen" ? {} : { seccion: id }, { replace: true });
+  const seccion: Seccion = SECCIONES.some((s) => s.id === pedida) ? (pedida as Seccion) : "favoritos";
+  const irA = (id: Seccion) => setParams(id === "favoritos" ? {} : { seccion: id }, { replace: true });
 
-  // resumen: el proximo evento guardado (favorito o con recordatorio) y lo nuevo de quienes sigues
-  const proximos = [...eventosFavoritos, ...eventosRecordatorio]
-    .filter((e, i, lista) => lista.findIndex((x) => x.id === e.id) === i)
-    .map((e) => clasificar(e))
-    .filter((item) => item.grupo !== "terminado")
-    .sort((a, b) => a.dias - b.dias);
-  const proximo = proximos[0];
-  const claves = new Set(seguidos.map((s) => `${s.tipo}:${normalizar(s.nombre)}`));
-  const deSeguidos = eventos
-    .map((e) => clasificar(e))
-    .filter(
-      (item) =>
-        item.grupo !== "terminado" &&
-        (claves.has(`artista:${normalizar(item.evento.artista)}`) || claves.has(`lugar:${normalizar(item.evento.lugar)}`))
-    )
-    .sort((a, b) => a.dias - b.dias)
-    .slice(0, 4);
 
   const conteo: Record<Seccion, number | null> = {
-    resumen: null,
-    ajustes: null,
     favoritos: eventosFavoritos.length,
     recordatorios: eventosRecordatorio.length,
     sigues: seguidos.length,
@@ -216,125 +190,8 @@ export default function MiCuenta() {
     );
   };
 
-  const tarjetaEvento = (evento: Evento, detalle?: string) => (
-    <article key={evento.id} className="perfil-cartel">
-      <Link to={`/evento/${evento.id}`} className="perfil-cartel-enlace">
-        <FotoEvento evento={evento} className="perfil-cartel-foto" />
-        <span className="perfil-cartel-info">
-          {detalle && <span className="perfil-cartel-etiqueta">{detalle}</span>}
-          <b>{evento.nombre}</b>
-          <small>{fechaLarga(evento.fecha)} · {evento.lugar}</small>
-        </span>
-      </Link>
-      <BotonFavorito evento={evento} className="perfil-cartel-favorito" />
-    </article>
-  );
-
   const contenido = () => {
     switch (seccion) {
-      case "resumen":
-        return (
-          <>
-            <div className="perfil-numeros">
-              {(["favoritos", "recordatorios", "sigues", "resenas"] as const).map((id) => (
-                <button key={id} type="button" className="perfil-numero" onClick={() => irA(id)}>
-                  <b>{conteo[id] ?? "–"}</b>
-                  <span>{SECCIONES.find((s) => s.id === id)?.titulo}</span>
-                </button>
-              ))}
-            </div>
-
-            <h2 className="perfil-subtitulo">Tu próximo evento</h2>
-            {proximo ? (
-              <Link to={`/evento/${proximo.evento.id}`} className="perfil-proximo">
-                <FotoEvento evento={proximo.evento} className="perfil-proximo-foto" />
-                <span className="perfil-proximo-info">
-                  <span className="perfil-cartel-etiqueta destacada">{cuandoEs(proximo.dias)}</span>
-                  <b>{proximo.evento.nombre}</b>
-                  <small>
-                    {fechaLarga(proximo.evento.fecha)}
-                    {proximo.evento.hora && ` · ${proximo.evento.hora}`} · {proximo.evento.lugar}
-                  </small>
-                  {recordatorios.includes(proximo.evento.id) && (
-                    <small className="perfil-proximo-aviso">Te mandaremos un recordatorio por correo</small>
-                  )}
-                </span>
-                <span className="perfil-proximo-ver" aria-hidden="true">Ver →</span>
-              </Link>
-            ) : (
-              vacio(<>Guarda un evento con ♡ y aquí verás cuánto falta. <Link to="/">Ver eventos</Link></>)
-            )}
-
-            <h2 className="perfil-subtitulo">Nuevos de quienes sigues</h2>
-            {deSeguidos.length > 0 ? (
-              <div className="perfil-carteles">
-                {deSeguidos.map((item) => tarjetaEvento(item.evento, cuandoEs(item.dias)))}
-              </div>
-            ) : (
-              vacio(
-                seguidos.length === 0
-                  ? "Sigue a un artista o lugar desde la página de un evento y aquí verás sus próximos eventos."
-                  : "Por ahora no hay eventos próximos de quienes sigues. Te avisaremos por correo."
-              )
-            )}
-          </>
-        );
-
-      case "ajustes":
-        return (
-          <div className="perfil-ajustes">
-            <section className="perfil-ajuste">
-              <Avatar nombre={nombre} foto={fotoVisible} className="perfil-ajuste-avatar" />
-              <div className="perfil-ajuste-texto">
-                <h2>Foto de perfil</h2>
-                <p>
-                  {foto
-                    ? "Se ve en tu cuenta, en el menú y junto a tus reseñas."
-                    : user?.photoURL
-                      ? "Ahora usamos tu foto de Google. Puedes subir otra si quieres."
-                      : "Es opcional. Sin foto se muestra la inicial de tu nombre."}
-                </p>
-              </div>
-              <div className="perfil-ajuste-botones">
-                <button type="button" className="accion-evento" onClick={elegirArchivo} disabled={subiendo}>
-                  {foto ? "Cambiar foto" : "Subir foto"}
-                </button>
-                {foto && (
-                  <button type="button" className="accion-evento peligro" onClick={quitarFoto} disabled={subiendo}>
-                    Quitar foto
-                  </button>
-                )}
-              </div>
-            </section>
-
-            <section className="perfil-ajuste">
-              <div className="perfil-ajuste-texto">
-                <h2>Correos</h2>
-                <p>
-                  Te escribimos a <b>{user?.email}</b> solo para los recordatorios que activas ({eventosRecordatorio.length}) y
-                  cuando quienes sigues ({seguidos.length}) publican eventos nuevos.
-                </p>
-              </div>
-              <div className="perfil-ajuste-botones">
-                <button type="button" className="accion-evento" onClick={() => irA("recordatorios")}>Recordatorios</button>
-                <button type="button" className="accion-evento" onClick={() => irA("sigues")}>Seguidos</button>
-              </div>
-            </section>
-
-            <section className="perfil-ajuste">
-              <div className="perfil-ajuste-texto">
-                <h2>Tus datos</h2>
-                <p>
-                  Qué guardamos y cómo pedir que borremos tu cuenta: <Link to="/privacidad">Privacidad</Link>.
-                </p>
-              </div>
-              <div className="perfil-ajuste-botones">
-                <button type="button" className="accion-evento" onClick={cerrarSesion}>Cerrar sesión</button>
-              </div>
-            </section>
-          </div>
-        );
-
       case "favoritos":
         return eventosFavoritos.length === 0 ? (
           vacio(<>Toca el ♡ de cualquier evento para guardarlo aquí. <Link to="/">Ver eventos</Link></>)

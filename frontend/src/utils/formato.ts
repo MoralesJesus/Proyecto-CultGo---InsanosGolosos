@@ -60,3 +60,16 @@ export const partesFecha = (dma: string) => {
     semana: DIAS[fecha.getDay()],
   };
 };
+
+const DIAS_SEMANA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+// "16/10/2026" -> "Viernes 16 de octubre" (con el año solo si no es este año)
+export const fechaLarga = (dma: string, { conAnio = false }: { conAnio?: boolean } = {}) => {
+  const [dia, mes, anio] = dma.split("/").map(Number);
+  if (!dia || !mes || !anio) return dma;
+  const fecha = new Date(anio, mes - 1, dia);
+  const semana = DIAS_SEMANA[fecha.getDay()];
+  const otroAnio = anio !== new Date().getFullYear();
+  return `${semana.charAt(0).toUpperCase()}${semana.slice(1)} ${dia} de ${MESES_LARGOS[mes - 1]}${conAnio || otroAnio ? ` de ${anio}` : ""}`;
+};

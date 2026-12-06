@@ -6,6 +6,7 @@
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 
 const pool = require('../db');
+const { fechaABD, horaABD } = require('../fechas');
 
 // fecha "DD/MM/YYYY" sumando dias a hoy (negativo = en el pasado)
 const enDias = (dias) => {
@@ -114,9 +115,9 @@ const MUSICA = {
     for (const { dias, ...evento } of eventos) {
       const { rowCount } = await pool.query(
         `INSERT INTO eventos_cultgo (nombre, artista, genero, fecha, hora, lugar, direccion, latitud, longitud, descripcion, imagen, enlace_youtube, enlace_spotify)
-         SELECT $1::varchar, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
+         SELECT $1::varchar, $2, $3, $4::date, $5::time, $6, $7, $8, $9, $10, $11, $12, $13
          WHERE NOT EXISTS (SELECT 1 FROM eventos_cultgo WHERE nombre = $1::varchar);`,
-        [evento.nombre, evento.artista, evento.genero, enDias(dias), evento.hora, evento.lugar,
+        [evento.nombre, evento.artista, evento.genero, fechaABD(enDias(dias)), horaABD(evento.hora), evento.lugar,
           evento.direccion, evento.latitud, evento.longitud, evento.descripcion, evento.imagen ?? null,
           MUSICA[evento.nombre]?.youtube ?? null, MUSICA[evento.nombre]?.spotify ?? null]
       );

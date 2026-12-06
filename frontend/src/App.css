@@ -621,15 +621,67 @@ button:disabled {
 
 /* pie de pagina */
 .pie-pagina {
-  margin-top: var(--e-8);
-  padding: var(--e-5) 0 var(--e-6);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--e-2);
+  width: 100%;
+  max-width: 1180px;
+  margin: var(--e-8) auto 0;
+  padding: var(--e-6) var(--e-5) var(--e-6);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: var(--e-4) var(--e-6);
   font-size: 14px;
   color: var(--texto-tenue);
   border-top: 1px solid var(--borde);
+}
+
+.pie-logo {
+  font-family: var(--fuente-titulo);
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.pie-logo span {
+  color: var(--cempasuchil);
+}
+
+.pie-marca p {
+  margin-top: var(--e-1);
+  color: var(--texto-suave);
+}
+
+.pie-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2) var(--e-5);
+}
+
+.pie-enlaces a {
+  color: var(--texto-suave);
+  text-decoration: none;
+}
+
+.pie-enlaces a:hover {
+  color: var(--cempasuchil-claro);
+  text-decoration: underline;
+}
+
+.pie-legal {
+  grid-column: 1 / -1;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .pie-pagina {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* paginas de texto (acerca, privacidad, proponer): ver styles/cuenta.css */
+.pagina-texto .pie-pagina {
+  padding-left: 0;
+  padding-right: 0;
 }
 
 /* ---- detalle del evento ---- */
@@ -1169,5 +1221,148 @@ button:disabled {
 
   .marca-login h1 {
     font-size: 68px;
+  }
+}
+
+/* ---------- entrar sin cuenta ---------- */
+
+.login-sin-cuenta {
+  display: inline-block;
+  margin-top: var(--e-5);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texto-suave);
+  text-decoration: none;
+  transition: color var(--rapido) ease;
+}
+
+.login-sin-cuenta:hover {
+  color: var(--cempasuchil);
+}
+
+/* ---------- aviso "Inicia sesion o registrate" (AvisoCuentaProvider) ---------- */
+
+.aviso-cuenta-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background-color: rgba(8, 8, 20, 0.7);
+  backdrop-filter: blur(4px);
+  animation: avisoAparece var(--normal) var(--salida) both;
+}
+
+.aviso-cuenta {
+  position: relative;
+  width: min(420px, 100%);
+  padding: var(--e-6) var(--e-5) var(--e-5);
+  text-align: center;
+  background-color: var(--anil-800);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  animation: avisoSube var(--normal) var(--salida) both;
+}
+
+.aviso-cuenta h3 {
+  margin: 0 0 var(--e-2);
+  font-family: var(--fuente-titulo);
+  font-size: 30px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.aviso-cuenta p {
+  margin: 0 0 var(--e-5);
+  color: var(--texto-suave);
+}
+
+.aviso-cuenta-botones {
+  display: flex;
+  gap: var(--e-3);
+}
+
+.aviso-cuenta-botones a {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 999px;
+  transition: background-color var(--rapido), border-color var(--rapido);
+}
+
+.aviso-cuenta-principal {
+  color: #14131f;
+  background-color: var(--cempasuchil);
+}
+
+.aviso-cuenta-principal:hover {
+  color: #14131f;
+  background-color: var(--cempasuchil-claro);
+}
+
+.aviso-cuenta-secundario {
+  color: #fff;
+  border: 1px solid var(--borde-fuerte);
+}
+
+.aviso-cuenta-secundario:hover {
+  color: #fff;
+  border-color: var(--cempasuchil);
+}
+
+.aviso-cuenta-despues {
+  margin-top: var(--e-4);
+  padding: 4px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--texto-tenue);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.aviso-cuenta-despues:hover {
+  color: var(--texto);
+}
+
+.aviso-cuenta-cerrar {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--texto-tenue);
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.aviso-cuenta-cerrar:hover {
+  color: #fff;
+  background-color: rgba(236, 233, 245, 0.08);
+}
+
+@keyframes avisoAparece {
+  from { opacity: 0; }
+}
+
+@keyframes avisoSube {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+}
+
+@media (max-width: 420px) {
+  .aviso-cuenta-botones {
+    flex-direction: column;
   }
 }

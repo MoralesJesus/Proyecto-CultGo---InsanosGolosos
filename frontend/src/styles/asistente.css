@@ -672,3 +672,20 @@
     animation: none !important;
   }
 }
+/* invitacion a guardar el historial en la cuenta */
+.asistente-guardar-historial {
+  margin: 0 12px 8px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--texto-suave);
+  background: rgba(242, 169, 59, 0.08);
+  border: 1px dashed rgba(242, 169, 59, 0.45);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.asistente-guardar-historial:hover {
+  color: #fff;
+  border-style: solid;
+}

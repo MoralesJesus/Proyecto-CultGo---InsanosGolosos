@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   loginConGoogle,
   loginConCorreo,
   registrarConCorreo,
 } from "../services/firebase";
+import { destinoSeguro } from "../utils/sesion";
+import { useTitulo } from "../hooks/useTitulo";
 
 const traducirError = (codigo: string) => {
   switch (codigo) {
@@ -28,20 +30,24 @@ const traducirError = (codigo: string) => {
 
 const Login = () => {
   const navigate = useNavigate();
-  const [modoRegistro, setModoRegistro] = useState(false);
+  const [parametros] = useSearchParams();
+  // a donde regresar al terminar (ej. el evento que estaba viendo)
+  const destino = destinoSeguro(parametros.get("volver"));
+  const [modoRegistro, setModoRegistro] = useState(parametros.get("modo") === "registro");
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
   const [contrasena, setContrasena] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
   const [cargandoGoogle, setCargandoGoogle] = useState(false);
+  useTitulo(modoRegistro ? "Crear cuenta" : "Iniciar sesión");
 
   const handleGoogle = async () => {
     setError("");
     setCargandoGoogle(true);
     try {
       await loginConGoogle();
-      navigate("/");
+      navigate(destino, { replace: true });
     } catch (e) {
       console.error(e);
       setError("No se pudo iniciar sesión con Google. Inténtalo de nuevo.");
@@ -55,12 +61,15 @@ const Login = () => {
     setError("");
     setCargando(true);
     try {
-      if (modoRegistro) {
-        await registrarConCorreo(correo, contrasena, nombre);
+      const { user: usuario } = modoRegistro
+        ? await registrarConCorreo(correo, contrasena, nombre)
+        : await loginConCorreo(correo, contrasena);
+      // las cuentas de correo deben confirmar su correo antes de usar las funciones con cuenta
+      if (!usuario.emailVerified) {
+        navigate(`/verificar-correo?volver=${encodeURIComponent(destino)}`, { replace: true });
       } else {
-        await loginConCorreo(correo, contrasena);
+        navigate(destino, { replace: true });
       }
-      navigate("/");
     } catch (err) {
       const codigo = (err as { code?: string }).code ?? "";
       console.error(err);
@@ -82,8 +91,8 @@ const Login = () => {
           <h2>{modoRegistro ? "Crear cuenta" : "Bienvenido"}</h2>
           <p className="texto-ayuda">
             {modoRegistro
-              ? "Regístrate para ver los eventos y guardar tus favoritos."
-              : "Inicia sesión para ver los eventos y guardar tus favoritos."}
+              ? "Crea tu cuenta para guardar tus eventos favoritos y más."
+              : "Inicia sesión para usar las funciones de tu cuenta."}
           </p>
         </div>
 
@@ -180,6 +189,10 @@ const Login = () => {
             </>
           )}
         </button>
+
+        <Link to={destino} className="login-sin-cuenta">
+          ← Seguir explorando sin cuenta
+        </Link>
 
         <p className="pie-login">
           Al continuar, aceptas usar tus datos únicamente para identificarte

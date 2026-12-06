@@ -1,8 +1,15 @@
 import { useParams, Link } from 'react-router-dom';
+import Footer from '../components/layout/Footer';
 import { useEventos } from '../context/useEventos';
-import { partesFecha } from '../utils/formato';
+import { fechaLarga, partesFecha } from '../utils/formato';
+import { clasificar } from '../utils/agenda';
+import MasAcciones from '../components/eventos/MasAcciones';
 import { enlaceRuta } from '../utils/mapas';
 import { urlImagen } from '../utils/imagenes';
+import AccionesEvento from '../components/cuenta/AccionesEvento';
+import Resenas from '../components/cuenta/Resenas';
+import { EsqueletoDetalle } from '../components/comun/Esqueletos';
+import { useTitulo } from '../hooks/useTitulo';
 
 const DetalleEvento = () => {
   // toma el id que viene en la url, ej: /evento/2 -> id = "2"
@@ -11,8 +18,9 @@ const DetalleEvento = () => {
 
   // busca el evento cuyo id coincida (convertimos a numero porque useParams da texto)
   const evento = eventos.find((e) => e.id === Number(id));
+  useTitulo(cargando ? undefined : evento ? evento.nombre : 'Evento no encontrado');
 
-  if (cargando) return <p className="mensaje-lista">Cargando...</p>;
+  if (cargando) return <EsqueletoDetalle />;
 
   // si no se encuentra el evento (id invalido), mostramos un mensaje
   if (!evento) {
@@ -27,6 +35,16 @@ const DetalleEvento = () => {
   }
 
   const { dia, mes, semana } = partesFecha(evento.fecha);
+  // aviso arriba si el evento se cancelo, cambio de fecha o ya paso
+  const { grupo, etiqueta } = clasificar(evento);
+  const aviso =
+    evento.estado === 'cancelado'
+      ? { clase: 'cancelado', texto: 'Este evento se canceló.' }
+      : evento.estado === 'reprogramado'
+        ? { clase: 'reprogramado', texto: `Este evento cambió de fecha. Ahora es el ${fechaLarga(evento.fecha, { conAnio: true }).toLowerCase()}.` }
+        : grupo === 'terminado'
+          ? { clase: 'finalizado', texto: 'Este evento ya pasó. ¿Fuiste? Deja tu reseña abajo.' }
+          : null;
 
   return (
     <div className="pagina-detalle">
@@ -35,13 +53,27 @@ const DetalleEvento = () => {
       <article className="detalle-evento">
         {/* foto arriba, con el titulo encima */}
         <header className={evento.imagen ? 'detalle-portada con-foto' : 'detalle-portada'}>
-          {evento.imagen && <img src={urlImagen(evento.imagen)} alt={evento.nombre} className="imagen-detalle" />}
+          {evento.imagen && (
+            <img
+              src={urlImagen(evento.imagen)}
+              alt={`Foto de ${evento.nombre}`}
+              className="imagen-detalle"
+              decoding="async"
+              fetchPriority="high"
+            />
+          )}
           <div className="detalle-titulo">
             <span className="etiqueta-genero">{evento.genero}</span>
             <h1>{evento.nombre}</h1>
             <p className="detalle-artista">{evento.artista}</p>
           </div>
         </header>
+
+        {aviso && (
+          <p className={`detalle-aviso detalle-aviso-${aviso.clase}`} role="status">
+            {aviso.texto}
+          </p>
+        )}
 
         <div className="detalle-cuerpo">
           <div className="talon talon-detalle" aria-hidden="true">
@@ -54,7 +86,10 @@ const DetalleEvento = () => {
             <dl className="detalle-datos">
               <div>
                 <dt>Fecha</dt>
-                <dd>{evento.fecha}</dd>
+                <dd>
+                  {fechaLarga(evento.fecha, { conAnio: true })}
+                  {etiqueta && grupo === 'semana' && <span className="detalle-cuando">{etiqueta}</span>}
+                </dd>
               </div>
               <div>
                 <dt>Hora</dt>
@@ -69,6 +104,9 @@ const DetalleEvento = () => {
                 <dd>{evento.direccion}</dd>
               </div>
             </dl>
+
+            <AccionesEvento evento={evento} />
+            <MasAcciones evento={evento} />
 
             <p className="detalle-descripcion">{evento.descripcion}</p>
 
@@ -113,6 +151,9 @@ const DetalleEvento = () => {
           </div>
         </div>
       </article>
+
+      <Resenas evento={evento} />
+      <Footer />
     </div>
   );
 };

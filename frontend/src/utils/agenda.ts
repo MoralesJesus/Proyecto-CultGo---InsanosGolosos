@@ -44,6 +44,10 @@ export const fechaHora = (evento: Pick<Evento, "fecha" | "hora">): Date | null =
   return fecha;
 };
 
+// clase extra para pintar distinto las etiquetas de eventos cancelados o reprogramados
+export const claseEstado = (evento: Pick<Evento, "estado">) =>
+  evento.estado === "cancelado" ? " es-cancelado" : evento.estado === "reprogramado" ? " es-reprogramado" : "";
+
 export const clasificar = (evento: Evento, hoy = hoySinHora()): EventoEnAgenda => {
   const fecha = aFecha(evento.fecha);
   const dias = fecha ? Math.round((fecha.getTime() - hoy.getTime()) / DIA_MS) : -1;

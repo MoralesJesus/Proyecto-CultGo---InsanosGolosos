@@ -6,7 +6,7 @@ export interface EventosContextType {
   cargando: boolean;
   // mensaje si no se pudieron cargar los eventos (por ejemplo, backend apagado)
   error: string;
-  agregar: (datos: Omit<Evento, "id">) => Promise<void>;
+  agregar: (datos: Omit<Evento, "id">) => Promise<Evento>;
   editar: (evento: Evento) => Promise<void>;
   borrar: (id: number) => Promise<void>;
 }
@@ -15,7 +15,9 @@ export const EventosContext = createContext<EventosContextType>({
   eventos: [],
   cargando: true,
   error: "",
-  agregar: async () => {},
+  agregar: async () => {
+    throw new Error("Sin EventosProvider");
+  },
   editar: async () => {},
   borrar: async () => {},
 });

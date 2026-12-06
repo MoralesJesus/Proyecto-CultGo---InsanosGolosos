@@ -6,10 +6,23 @@ import { prepararImagen, urlImagen } from "../../utils/imagenes";
 interface Props {
   valor: string;
   onCambio: (url: string) => void;
+  // por defecto sube como admin; reseñas y propuestas usan subirImagenUsuario
+  subir?: (datos: string) => Promise<{ url: string }>;
+  titulo?: string;
+  ayuda?: string;
+  // las reseñas solo aceptan fotos subidas, no enlaces
+  permitirEnlace?: boolean;
 }
 
 // foto del evento: se puede subir un archivo (arrastrar o elegir) o pegar un enlace
-export default function CampoImagen({ valor, onCambio }: Props) {
+export default function CampoImagen({
+  valor,
+  onCambio,
+  subir: subirArchivo = subirImagen,
+  titulo = "Foto del evento",
+  ayuda = "Esta foto se verá en la tarjeta y en el detalle del evento.",
+  permitirEnlace = true,
+}: Props) {
   const entradaRef = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState("");
@@ -22,7 +35,7 @@ export default function CampoImagen({ valor, onCambio }: Props) {
     setSubiendo(true);
     try {
       const datos = await prepararImagen(archivo);
-      const { url } = await subirImagen(datos);
+      const { url } = await subirArchivo(datos);
       onCambio(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo subir la imagen.");
@@ -42,7 +55,7 @@ export default function CampoImagen({ valor, onCambio }: Props) {
 
   return (
     <div className="admin-campo ancho">
-      <span>Foto del evento</span>
+      <span>{titulo}</span>
 
       <div
         className={`campo-imagen${arrastrando ? " arrastrando" : ""}${valor ? " con-foto" : ""}`}
@@ -70,7 +83,7 @@ export default function CampoImagen({ valor, onCambio }: Props) {
             {subiendo
               ? "Subiendo foto..."
               : valor
-                ? "Esta foto se verá en la tarjeta y en el detalle del evento."
+                ? ayuda
                 : "Arrastra una foto aquí o elige un archivo (JPG, PNG o WEBP)."}
           </p>
           <div className="campo-imagen-botones">
@@ -87,9 +100,11 @@ export default function CampoImagen({ valor, onCambio }: Props) {
                 Quitar
               </button>
             )}
-            <button type="button" className="campo-imagen-enlace" onClick={() => setVerEnlace((v) => !v)}>
-              {verEnlace ? "Ocultar enlace" : "o pegar un enlace"}
-            </button>
+            {permitirEnlace && (
+              <button type="button" className="campo-imagen-enlace" onClick={() => setVerEnlace((v) => !v)}>
+                {verEnlace ? "Ocultar enlace" : "o pegar un enlace"}
+              </button>
+            )}
           </div>
         </div>
 
@@ -102,7 +117,7 @@ export default function CampoImagen({ valor, onCambio }: Props) {
         />
       </div>
 
-      {verEnlace && (
+      {permitirEnlace && verEnlace && (
         <input
           type="text"
           name="imagen"

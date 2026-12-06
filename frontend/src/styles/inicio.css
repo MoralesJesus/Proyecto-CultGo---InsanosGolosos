@@ -163,6 +163,18 @@
   border-color: rgba(242, 169, 59, 0.5);
 }
 
+/* "Registrarse": el boton relleno, para que destaque junto a "Iniciar sesion" */
+.boton-registro-nav {
+  color: #14131f;
+  background-color: var(--cempasuchil);
+  border-color: var(--cempasuchil);
+}
+
+.boton-registro-nav:hover {
+  background-color: var(--cempasuchil-claro);
+  border-color: var(--cempasuchil-claro);
+}
+
 .hero-contenido {
   position: relative;
   z-index: 1;
@@ -579,103 +591,127 @@
 
 .mapa-lienzo {
   position: relative;
-  height: 340px;
   overflow: hidden;
   border-radius: 26px;
   border: 1px solid rgba(236, 233, 245, 0.12);
   background-color: #15173a;
-  background-image:
-    linear-gradient(rgba(236, 233, 245, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(236, 233, 245, 0.06) 1px, transparent 1px);
-  background-size: 40px 40px;
 }
 
-.mapa-calle {
+.mapa-real {
+  position: relative;
+  z-index: 0; /* las capas de leaflet no se encimen al encabezado */
+  height: 360px;
+  background-color: #15173a;
+}
+
+/* las calles de OpenStreetMap en modo oscuro (solo las imagenes del mapa, no los pines) */
+.mapa-real .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(200deg) brightness(0.85) contrast(0.9) saturate(0.6);
+}
+
+.mapa-error {
   position: absolute;
-  background: rgba(236, 233, 245, 0.12);
-  border-radius: 6px;
-}
-
-.mapa-calle-h {
-  left: 6%;
-  top: 52%;
-  width: 88%;
-  height: 10px;
-  transform: rotate(-6deg);
-}
-
-.mapa-calle-v {
-  left: 52%;
-  top: -5%;
-  width: 10px;
-  height: 110%;
-  transform: rotate(8deg);
-}
-
-.mapa-pin {
-  position: absolute;
-  z-index: 1;
-  width: 44px;
-  height: 44px;
-  margin: -40px 0 0 -22px; /* la punta de la gota queda en la coordenada */
+  inset: 0;
   display: grid;
   place-items: center;
-  text-decoration: none;
-  animation: pinBrinca 2.2s ease-in-out infinite;
+  margin: 0;
+  color: var(--texto-suave);
 }
 
-@keyframes pinBrinca {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+.mapa-real .leaflet-control-attribution {
+  font-size: 10px;
+  color: var(--texto-tenue);
+  background: rgba(21, 23, 58, 0.8);
 }
 
-.mapa-gota {
-  width: 28px;
-  height: 28px;
+.mapa-real .leaflet-control-attribution a {
+  color: var(--texto-suave);
+}
+
+.mapa-real .leaflet-bar a {
+  color: var(--texto);
+  background-color: var(--anil-700);
+  border-bottom-color: var(--borde);
+}
+
+.mapa-real .leaflet-bar a:hover,
+.mapa-real .leaflet-bar a:focus-visible {
+  background-color: var(--anil-600);
+}
+
+/* pin de cada evento (divIcon de leaflet) */
+.mapa-marcador {
+  background: none;
+  border: none;
+}
+
+.mapa-marcador .mapa-gota {
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: 0 auto;
   border-radius: 50% 50% 50% 0;
   transform: rotate(-45deg);
-  background-color: var(--color-pin);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+  background-color: var(--color-pin, var(--cantera));
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  transition: transform var(--rapido);
 }
 
-.mapa-nombre {
-  position: absolute;
-  bottom: calc(100% + 4px);
-  left: 50%;
-  padding: 6px 10px;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
+.mapa-marcador-hoy { --color-pin: var(--grana); }
+.mapa-marcador-semana { --color-pin: var(--cempasuchil); }
+.mapa-marcador-proximo { --color-pin: var(--cantera); }
+
+.mapa-marcador:hover .mapa-gota,
+.mapa-marcador:focus-visible .mapa-gota {
+  transform: rotate(-45deg) scale(1.15);
+}
+
+.mapa-marcador:focus-visible {
+  outline: none;
+}
+
+.mapa-marcador:focus-visible .mapa-gota {
+  outline: 3px solid var(--cempasuchil-claro);
+  outline-offset: 2px;
+}
+
+/* globo al tocar un pin */
+.mapa-real .leaflet-popup-content-wrapper,
+.mapa-real .leaflet-popup-tip {
   color: var(--tinta);
   background-color: var(--papel);
-  border-radius: 8px;
-  opacity: 0;
-  transform: translate(-50%, 6px);
-  transition: opacity var(--rapido), transform var(--rapido);
-  pointer-events: none;
 }
 
-.mapa-pin:hover,
-.mapa-pin:focus-visible {
-  z-index: 3;
-  animation-play-state: paused;
+.mapa-real .leaflet-popup-content {
+  margin: 12px 16px;
+  font-family: var(--fuente-texto);
 }
 
-.mapa-pin:hover .mapa-nombre,
-.mapa-pin:focus-visible .mapa-nombre {
-  opacity: 1;
-  transform: translate(-50%, 0);
+.mapa-globo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
 }
 
+.mapa-globo b {
+  font-size: 15px;
+}
+
+.mapa-globo a {
+  margin-top: 6px;
+  font-weight: 700;
+  color: #9a5a00;
+}
+
+/* punto azul del usuario */
 .mapa-yo {
-  position: absolute;
-  z-index: 2;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
+  position: relative;
   border-radius: 50%;
   background-color: #5b8cff;
   border: 3px solid #fff;
+  box-sizing: border-box;
 }
 
 .mapa-yo-onda {
@@ -684,6 +720,7 @@
   border-radius: 50%;
   background-color: #5b8cff;
   animation: ondaYo 2s ease-out infinite;
+  pointer-events: none;
 }
 
 @keyframes ondaYo {
@@ -692,19 +729,13 @@
 }
 
 .mapa-pie {
-  position: absolute;
-  z-index: 4;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 40px 28px 22px;
+  padding: 18px 28px 22px;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
-  background: linear-gradient(0deg, rgba(21, 23, 58, 0.95), rgba(21, 23, 58, 0));
-  pointer-events: none;
+  border-top: 1px solid rgba(236, 233, 245, 0.08);
 }
 
 .mapa-pie b {
@@ -735,7 +766,6 @@
 }
 
 .mapa-boton {
-  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   min-height: 46px;
@@ -881,15 +911,6 @@
   background-color: rgba(236, 233, 245, 0.18);
 }
 
-/* pie de pagina */
-.inicio .pie-pagina {
-  max-width: var(--ancho);
-  margin: 40px auto 0;
-  padding: 32px;
-  text-align: center;
-  color: var(--texto-tenue);
-  border-top: 1px solid rgba(236, 233, 245, 0.12);
-}
 
 /* ---------- celular ---------- */
 
@@ -917,8 +938,8 @@
     justify-content: space-between;
   }
 
-  .mapa-lienzo {
-    height: 380px;
+  .mapa-real {
+    height: 320px;
   }
 
   .cuenta-cuadro {
@@ -960,8 +981,81 @@
   .ecualizador span,
   .punto-en-vivo,
   .cartel,
-  .mapa-pin,
   .mapa-yo-onda {
     animation: none !important;
   }
+}
+
+/* ---------- filtros rapidos y "quitar filtros" ---------- */
+
+.pildoras-rapidas {
+  margin-top: 16px;
+}
+
+.pildoras-rapidas + .pildoras {
+  margin-top: 10px;
+}
+
+.pildoras-rapidas .pildora {
+  border-style: dashed;
+}
+
+.pildoras-rapidas .pildora.activa {
+  border-style: solid;
+}
+
+.inicio-contador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.quitar-filtros {
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cempasuchil);
+  background: none;
+  border: 1px solid rgba(242, 169, 59, 0.45);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.quitar-filtros:hover {
+  background-color: rgba(242, 169, 59, 0.1);
+}
+
+.sin-resultados {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.sin-resultados p {
+  margin: 0;
+  font-size: 18px;
+}
+
+/* ---------- estados: cancelado y reprogramado ---------- */
+
+.cartel-etiqueta.es-cancelado,
+.fila-etiqueta.es-cancelado,
+.fila-evento.pasada .fila-etiqueta.es-cancelado {
+  color: #fff;
+  background-color: var(--grana);
+}
+
+.cartel-etiqueta.es-reprogramado,
+.fila-etiqueta.es-reprogramado {
+  color: #0e0f22;
+  background-color: #9fb8ff;
+}
+
+.cartel.es-cancelado h3,
+.fila-evento.es-cancelado .fila-nombre {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
 }

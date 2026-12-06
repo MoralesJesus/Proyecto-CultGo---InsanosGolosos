@@ -1,6 +1,25 @@
 import { Link } from "react-router-dom";
 import Footer from "../components/layout/Footer";
+import EncabezadoPagina from "../components/comun/EncabezadoPagina";
+import Icono from "../components/comun/Icono";
+import type { NombreIcono } from "../components/comun/Icono";
 import { useTitulo } from "../hooks/useTitulo";
+
+const PROMESAS: { icono: NombreIcono; titulo: string; texto: string }[] = [
+  { icono: "oculto", titulo: "Sin cuenta, sin datos", texto: "Ver eventos, buscar, usar el mapa y el asistente no guarda nada tuyo." },
+  { icono: "mapa", titulo: "Tu ubicación es tuya", texto: "Si la compartes, se usa solo en tu navegador para calcular distancias." },
+  { icono: "escudo", titulo: "No vendemos tus datos", texto: "No los compartimos con terceros y no usamos publicidad." },
+];
+
+const DATOS: { icono: NombreIcono; titulo: string; texto: string }[] = [
+  { icono: "usuario", titulo: "Correo y nombre", texto: "Los da Google o tu registro con correo, a través de Firebase." },
+  { icono: "camara", titulo: "Foto de perfil", texto: "Solo si decides subir una. Se ve junto a tus reseñas." },
+  { icono: "corazon", titulo: "Favoritos y recordatorios", texto: "Los eventos que guardas y los avisos que activas." },
+  { icono: "seguir", titulo: "Lo que sigues", texto: "Los artistas y lugares de los que quieres saber más." },
+  { icono: "estrella", titulo: "Reseñas", texto: "Calificaciones, comentarios y fotos. Estas son públicas." },
+  { icono: "mas", titulo: "Propuestas", texto: "Los eventos que mandas y si se publicaron." },
+  { icono: "chat", titulo: "Historial del asistente", texto: "Para que veas tus conversaciones en cualquier dispositivo." },
+];
 
 export default function Privacidad() {
   useTitulo("Privacidad");
@@ -8,39 +27,55 @@ export default function Privacidad() {
     <div className="pagina-cuenta pagina-texto">
       <Link to="/" className="enlace-volver">← Volver al inicio</Link>
       <main id="contenido">
-        <h1>Privacidad</h1>
-        <p>
-          Puedes usar CultGo! sin cuenta: ver eventos, buscar, usar el mapa y el asistente. En ese caso
-          no guardamos datos tuyos. Si compartes tu ubicación, se usa solo en tu navegador para calcular
-          distancias y no se envía a nuestro servidor.
-        </p>
+        <EncabezadoPagina etiqueta="Tus datos" titulo="Privacidad">
+          <p className="encabezado-pagina-texto">
+            Guardamos lo mínimo para que funcione tu cuenta y nada más. Aquí te contamos qué, para qué y cómo
+            borrarlo.
+          </p>
+        </EncabezadoPagina>
 
-        <h2>Si creas una cuenta</h2>
-        <p>Guardamos únicamente lo necesario para las funciones de cuenta:</p>
-        <ul>
-          <li>Tu correo y tu nombre (los da Google o el registro con correo, a través de Firebase).</li>
-          <li>Los eventos que marcas como favoritos y los recordatorios que activas.</li>
-          <li>Los artistas y lugares que sigues.</li>
-          <li>Tus reseñas, calificaciones y las fotos que subas con ellas (estas son públicas).</li>
-          <li>Los eventos que propones y si fueron aprobados.</li>
-          <li>Tu historial de conversación con el asistente, para que lo veas en cualquier dispositivo.</li>
-        </ul>
+        <div className="tarjetas-info">
+          {PROMESAS.map((t) => (
+            <article key={t.titulo} className="tarjeta-info">
+              <span className="tarjeta-info-icono"><Icono nombre={t.icono} /></span>
+              <h3>{t.titulo}</h3>
+              <p>{t.texto}</p>
+            </article>
+          ))}
+        </div>
 
-        <h2>Correos</h2>
-        <p>
-          Solo te escribimos para los recordatorios que tú activas y para avisarte de eventos nuevos de
-          los artistas o lugares que sigues. Puedes quitarlos desde <Link to="/mi-cuenta">Mi cuenta</Link>.
-        </p>
+        <section className="texto-seccion">
+          <h2>Si creas una cuenta</h2>
+          <p className="texto-seccion-intro">Guardamos únicamente lo necesario para las funciones de cuenta:</p>
+          <ul className="lista-datos">
+            {DATOS.map((d) => (
+              <li key={d.titulo}>
+                <span className="lista-datos-icono"><Icono nombre={d.icono} tamano={18} /></span>
+                <span>
+                  <b>{d.titulo}</b>
+                  <small>{d.texto}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-        <h2>Lo que no hacemos</h2>
-        <p>No vendemos ni compartimos tus datos con terceros, y no usamos publicidad.</p>
-
-        <h2>Borrar tus datos</h2>
-        <p>
-          Puedes borrar tus reseñas, favoritos, recordatorios y el historial del asistente en cualquier
-          momento. Si quieres que eliminemos tu cuenta por completo, contáctanos desde la página{" "}
-          <Link to="/acerca#contacto">Acerca</Link>.
-        </p>
+        <div className="texto-dos-columnas">
+          <section className="texto-seccion tarjeta-texto">
+            <h2><Icono nombre="correo" /> Correos</h2>
+            <p>
+              Solo te escribimos para los recordatorios que tú activas y para avisarte de eventos nuevos de los
+              artistas o lugares que sigues. Puedes quitarlos cuando quieras desde <Link to="/mi-cuenta">Mi cuenta</Link>.
+            </p>
+          </section>
+          <section className="texto-seccion tarjeta-texto">
+            <h2><Icono nombre="basura" /> Borrar tus datos</h2>
+            <p>
+              Puedes borrar tus reseñas, favoritos, recordatorios, foto e historial del asistente en cualquier
+              momento. Para eliminar tu cuenta por completo, escríbenos desde <Link to="/acerca#contacto">Acerca</Link>.
+            </p>
+          </section>
+        </div>
       </main>
       <Footer />
     </div>

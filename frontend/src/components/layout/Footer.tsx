@@ -15,7 +15,6 @@ const Footer = () => {
       <nav className="pie-enlaces" aria-label="Enlaces del pie de página">
         <Link to="/acerca">Acerca de CultGo!</Link>
         <Link to="/proponer">Proponer un evento</Link>
-        <Link to="/acerca#contacto">Contacto</Link>
         <Link to="/privacidad">Privacidad</Link>
       </nav>
       <p className="pie-legal">© {anio} CultGo! · Hecho en Oaxaca</p>

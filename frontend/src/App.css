@@ -678,29 +678,7 @@ button:disabled {
   }
 }
 
-/* paginas de texto (acerca, privacidad) */
-.pagina-texto main {
-  max-width: 68ch;
-  color: var(--texto-suave);
-  line-height: 1.65;
-}
-
-.pagina-texto h2 {
-  margin: var(--e-6) 0 var(--e-2);
-  font-size: 22px;
-  color: var(--texto);
-  scroll-margin-top: var(--e-5);
-}
-
-.pagina-texto p,
-.pagina-texto ul {
-  margin: 0 0 var(--e-3);
-}
-
-.pagina-texto li {
-  margin-bottom: var(--e-2);
-}
-
+/* paginas de texto (acerca, privacidad, proponer): ver styles/cuenta.css */
 .pagina-texto .pie-pagina {
   padding-left: 0;
   padding-right: 0;

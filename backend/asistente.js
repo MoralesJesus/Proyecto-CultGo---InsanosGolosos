@@ -791,7 +791,7 @@ module.exports = (app, pool, aEvento) => {
 
     let eventos;
     try {
-      const { rows } = await pool.query('SELECT * FROM eventos_cultgo ORDER BY id;');
+      const { rows } = await pool.query('SELECT * FROM eventos_cultgo ORDER BY fecha NULLS LAST, hora NULLS LAST, id;');
       eventos = rows.map(aEvento);
     } catch (error) {
       console.error('Asistente: error consultando eventos:', error);

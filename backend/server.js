@@ -4,6 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const pool = require('./db');
 const { requiereAdmin } = require('./auth');
+const { fechaValida, horaValida, fechaABD, horaABD, fechaDeBD, horaDeBD } = require('./fechas');
 
 const app = express();
 app.use(cors());
@@ -39,8 +40,8 @@ const aEvento = (fila) => ({
   nombre: fila.nombre,
   artista: fila.artista,
   genero: fila.genero ?? '',
-  fecha: fila.fecha,
-  hora: fila.hora ?? '',
+  fecha: fechaDeBD(fila.fecha),
+  hora: horaDeBD(fila.hora),
   lugar: fila.lugar ?? '',
   direccion: fila.direccion ?? '',
   latitud: fila.latitud === null ? null : Number(fila.latitud),
@@ -53,13 +54,6 @@ const aEvento = (fila) => ({
   actualizadoEn: fila.actualizado_en,
 });
 
-const fechaValida = (texto) => {
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(texto ?? '');
-  if (!m) return false;
-  const fecha = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
-  return fecha.getDate() === Number(m[1]) && fecha.getMonth() === Number(m[2]) - 1;
-};
-
 // Revisa los datos de un evento. Ojo: NO se rechazan fechas pasadas,
 // los administradores necesitan poder editar y reprogramar eventos expirados.
 const validarEvento = (datos) => {
@@ -71,7 +65,7 @@ const validarEvento = (datos) => {
     errores.push('La fecha debe tener el formato DD/MM/YYYY');
   }
   // acepta "20:00" o "8:00 PM" (el panel guarda la hora en formato de 12 horas)
-  if ('hora' in datos && datos.hora && !/^\d{1,2}:\d{2}(\s?(AM|PM))?$/i.test(datos.hora)) {
+  if ('hora' in datos && datos.hora && !horaValida(datos.hora)) {
     errores.push('La hora debe ser como "20:00" o "8:00 PM"');
   }
   if ('estado' in datos && !ESTADOS_VALIDOS.includes(datos.estado)) {
@@ -84,6 +78,13 @@ const validarEvento = (datos) => {
     }
   }
   return errores;
+};
+
+// valor que se guarda en la columna: la fecha y la hora se convierten a DATE/TIME
+const valorBD = (campo, valor) => {
+  if (campo === 'fecha') return fechaABD(valor);
+  if (campo === 'hora') return horaABD(valor);
+  return valor;
 };
 
 const errorBD = (res, contexto, error) => {
@@ -105,7 +106,7 @@ const leerId = (req, res) => {
 // Listar eventos (publico)
 app.get('/api/eventos', async (req, res) => {
   try {
-    const { rows } = await pool.query('SELECT * FROM eventos_cultgo ORDER BY id;');
+    const { rows } = await pool.query('SELECT * FROM eventos_cultgo ORDER BY fecha NULLS LAST, hora NULLS LAST, id;');
     res.json(rows.map(aEvento));
   } catch (error) {
     errorBD(res, 'consultando los eventos', error);
@@ -126,7 +127,7 @@ app.post('/api/eventos', requiereAdmin, async (req, res) => {
     RETURNING *;
   `;
   try {
-    const { rows } = await pool.query(query, campos.map((c) => datos[c]));
+    const { rows } = await pool.query(query, campos.map((c) => valorBD(c, datos[c])));
     res.status(201).json(aEvento(rows[0]));
   } catch (error) {
     errorBD(res, 'insertando el evento', error);
@@ -162,7 +163,7 @@ const actualizarEvento = (reemplazar) => async (req, res) => {
     RETURNING *;
   `;
   try {
-    const { rows } = await pool.query(query, [...campos.map((c) => datos[c]), id]);
+    const { rows } = await pool.query(query, [...campos.map((c) => valorBD(c, datos[c])), id]);
     if (!rows.length) return res.status(404).json({ error: 'Evento no encontrado' });
     res.json(aEvento(rows[0]));
   } catch (error) {

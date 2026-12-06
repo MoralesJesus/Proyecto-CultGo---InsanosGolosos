@@ -91,6 +91,30 @@ const SALUDO: Mensaje = {
 // evento y regresa, o si recarga la pagina; se borra al cerrar la pestaña
 const CLAVE_CHAT = 'cultgo-asistente-chat';
 const CLAVE_ABIERTO = 'cultgo-asistente-abierto';
+// el globito de saludo: ya salio en esta visita (sessionStorage) / la persona ya conoce
+// el chat (localStorage, dura aunque cierre el navegador)
+const CLAVE_SALUDO = 'cultgo-asistente-saludo';
+const CLAVE_CONOCE = 'cultgo-asistente-conocido';
+
+// si el navegador no deja guardar (modo privado), se sigue sin recordar
+const leerMarca = (almacen: () => Storage, clave: string) => {
+  try {
+    return almacen().getItem(clave) === '1';
+  } catch {
+    return false;
+  }
+};
+const ponerMarca = (almacen: () => Storage, clave: string) => {
+  try {
+    almacen().setItem(clave, '1');
+  } catch {
+    // sin almacenamiento no pasa nada
+  }
+};
+const yaSaludo = () => leerMarca(() => sessionStorage, CLAVE_SALUDO);
+const marcarSaludo = () => ponerMarca(() => sessionStorage, CLAVE_SALUDO);
+const conoceElChat = () => leerMarca(() => localStorage, CLAVE_CONOCE);
+const recordarQueConoceElChat = () => ponerMarca(() => localStorage, CLAVE_CONOCE);
 
 const leerGuardado = <T,>(clave: string, porDefecto: T): T => {
   try {
@@ -176,13 +200,48 @@ const Asistente = ({ onVerEnPagina }: Props) => {
     return () => clearTimeout(t);
   }, [feliz]);
 
-  // con el chat cerrado, el robotito saluda despues de un momento y se queda el globito
+  // el globito "¿Te ayudo?" sale una sola vez por visita y se quita solo a los 6 segundos.
+  // Si la persona ya uso el chat alguna vez en este dispositivo, ya no sale.
   useEffect(() => {
-    if (abierto) return;
-    const mostrar = setTimeout(() => setGlobo(true), 1200);
+    if (abierto || yaSaludo() || conoceElChat()) return;
+    const mostrar = setTimeout(() => {
+      setGlobo(true);
+      marcarSaludo();
+    }, 2500);
+    const quitar = setTimeout(() => setGlobo(false), 2500 + 6000);
     return () => {
       clearTimeout(mostrar);
+      clearTimeout(quitar);
       setGlobo(false);
+    };
+  }, [abierto]);
+
+  // en el celular el chat ocupa toda la pantalla: la pagina de atras no se mueve y la
+  // ventana se ajusta al espacio que deja el teclado (asi la caja de escribir queda arriba de el)
+  useEffect(() => {
+    if (!abierto) return;
+    recordarQueConoceElChat();
+    const celular = window.matchMedia('(max-width: 640px)');
+    if (!celular.matches) return;
+
+    const raiz = document.documentElement;
+    const visible = window.visualViewport;
+    const ajustar = () => {
+      if (!visible) return;
+      raiz.style.setProperty('--asistente-alto', `${visible.height}px`);
+      raiz.style.setProperty('--asistente-arriba', `${visible.offsetTop}px`);
+    };
+    ajustar();
+    visible?.addEventListener('resize', ajustar);
+    visible?.addEventListener('scroll', ajustar);
+    const overflowAntes = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      visible?.removeEventListener('resize', ajustar);
+      visible?.removeEventListener('scroll', ajustar);
+      raiz.style.removeProperty('--asistente-alto');
+      raiz.style.removeProperty('--asistente-arriba');
+      document.body.style.overflow = overflowAntes;
     };
   }, [abierto]);
 
@@ -426,9 +485,14 @@ const Asistente = ({ onVerEnPagina }: Props) => {
       )}
 
       {globo && !abierto && (
-        <button className="asistente-globo" onClick={alternar}>
-          ¡Hola! ¿Te ayudo a encontrar un evento? 🎶
-        </button>
+        <div className="asistente-globo" role="status">
+          <button className="asistente-globo-texto" onClick={alternar}>
+            ¡Hola! ¿Te ayudo a encontrar un evento? 🎶
+          </button>
+          <button className="asistente-globo-cerrar" onClick={() => setGlobo(false)} aria-label="Cerrar mensaje">
+            ×
+          </button>
+        </div>
       )}
 
       <button

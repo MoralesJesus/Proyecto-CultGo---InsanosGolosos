@@ -144,6 +144,17 @@ textarea {
   transition: border-color var(--rapido) ease, box-shadow var(--rapido) ease;
 }
 
+/* en pantallas tactiles las cajas usan 16 px: con menos, el iPhone hace zoom al escribir
+   y la pagina se queda ampliada (se ve cortada a la derecha). Va con !important para
+   ganarle a los campos que piden 15 px o menos. No se bloquea el zoom con los dedos. */
+@media (pointer: coarse), (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 input::placeholder,
 textarea::placeholder {
   color: var(--texto-tenue);

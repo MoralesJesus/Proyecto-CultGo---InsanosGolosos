@@ -5,7 +5,7 @@ import { fechaLarga, partesFecha } from '../utils/formato';
 import { clasificar } from '../utils/agenda';
 import MasAcciones from '../components/eventos/MasAcciones';
 import { enlaceRuta } from '../utils/mapas';
-import { urlImagen } from '../utils/imagenes';
+import { enlaceSeguro, urlImagen } from '../utils/imagenes';
 import AccionesEvento from '../components/cuenta/AccionesEvento';
 import Resenas from '../components/cuenta/Resenas';
 import { EsqueletoDetalle } from '../components/comun/Esqueletos';
@@ -127,9 +127,9 @@ const DetalleEvento = () => {
                   Cómo llegar
                 </a>
               )}
-              {evento.enlaceSpotify && (
+              {enlaceSeguro(evento.enlaceSpotify) && (
                 <a
-                  href={evento.enlaceSpotify}
+                  href={enlaceSeguro(evento.enlaceSpotify)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="boton-musica boton-spotify"
@@ -137,9 +137,9 @@ const DetalleEvento = () => {
                   Escuchar en Spotify
                 </a>
               )}
-              {evento.enlaceYoutube && (
+              {enlaceSeguro(evento.enlaceYoutube) && (
                 <a
-                  href={evento.enlaceYoutube}
+                  href={enlaceSeguro(evento.enlaceYoutube)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="boton-musica boton-youtube"

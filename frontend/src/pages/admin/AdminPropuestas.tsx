@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { EstadoPropuesta, Propuesta } from "../../types";
 import { obtenerPropuestas, rechazarPropuesta } from "../../services/cuentaService";
-import { urlImagen } from "../../utils/imagenes";
+import { enlaceSeguro, urlImagen } from "../../utils/imagenes";
 import { EsqueletoLista } from "../../components/comun/Esqueletos";
 import { useTitulo } from "../../hooks/useTitulo";
 
@@ -113,14 +113,14 @@ export default function AdminPropuestas() {
                     {p.descripcion && <p className="admin-propuesta-descripcion">{p.descripcion}</p>}
                     {(p.enlaceSpotify || p.enlaceYoutube || p.imagen) && (
                       <div className="admin-acciones">
-                        {p.imagen && (
+                        {urlImagen(p.imagen) && (
                           <a href={urlImagen(p.imagen)} target="_blank" rel="noopener noreferrer">Foto</a>
                         )}
-                        {p.enlaceSpotify && (
-                          <a href={p.enlaceSpotify} target="_blank" rel="noopener noreferrer">Spotify</a>
+                        {enlaceSeguro(p.enlaceSpotify) && (
+                          <a href={enlaceSeguro(p.enlaceSpotify)} target="_blank" rel="noopener noreferrer">Spotify</a>
                         )}
-                        {p.enlaceYoutube && (
-                          <a href={p.enlaceYoutube} target="_blank" rel="noopener noreferrer">YouTube</a>
+                        {enlaceSeguro(p.enlaceYoutube) && (
+                          <a href={enlaceSeguro(p.enlaceYoutube)} target="_blank" rel="noopener noreferrer">YouTube</a>
                         )}
                       </div>
                     )}

@@ -2,9 +2,22 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
 // las fotos subidas desde el panel se guardan en el backend ("/uploads/abc.jpg");
 // las de ejemplo viven en el frontend ("/eventos/rock.jpg") y los links externos se usan tal cual
+// cualquier otra cosa (por ejemplo "javascript:...") no se usa
 export const urlImagen = (imagen?: string) => {
   if (!imagen) return undefined;
-  return imagen.startsWith("/uploads/") ? `${API_URL}${imagen}` : imagen;
+  if (/^\/uploads\/[\w-]+\.\w+$/.test(imagen)) return `${API_URL}${imagen}`;
+  if (/^\/eventos\/[\w-]+\.\w+$/.test(imagen)) return imagen;
+  return enlaceSeguro(imagen);
+};
+
+// solo enlaces https (Spotify, YouTube, fotos externas); si no, undefined y no se muestra
+export const enlaceSeguro = (enlace?: string) => {
+  if (!enlace) return undefined;
+  try {
+    return new URL(enlace).protocol === "https:" ? enlace : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 // para backgroundImage: entre comillas, porque un enlace con espacios o

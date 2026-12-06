@@ -5,12 +5,14 @@
 const { requiereUsuario, requiereAdmin, usuarioOpcional, esAdmin } = require('./auth');
 const { enviarCorreo, escapar, enlaceEvento, SITIO_URL } = require('./correo');
 const { fechaDeBD, horaDeBD, fechaABD, hoyISO, HOY_SQL } = require('./fechas');
+const { LIMITES } = require('./validar');
 
 // "Los Alebrijes Eléctricos " -> "los alebrijes electricos" (para comparar nombres)
 const normalizar = (texto) =>
   String(texto ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 
 const MAX_PROPUESTAS_PENDIENTES = 5;
+const MAX_SEGUIDOS = 200;
 // solo fotos subidas a este mismo backend
 const FOTO_VALIDA = /^\/uploads\/[\w-]+\.(jpg|png|webp)$/;
 const MAX_MENSAJES_HISTORIAL = 40;
@@ -24,7 +26,8 @@ module.exports = (app, pool, { validarEvento, valorBD, prepararNuevoEvento }) =>
     await pool.query(
       `INSERT INTO usuarios (uid, correo, nombre) VALUES ($1, $2, $3)
        ON CONFLICT (uid) DO UPDATE SET correo = EXCLUDED.correo, nombre = COALESCE(NULLIF(EXCLUDED.nombre, ''), usuarios.nombre);`,
-      [uid, correo, nombre]
+      // el nombre viene de Firebase y la persona lo puede cambiar: se recorta al tamano de la columna
+      [uid, correo.slice(0, 255), String(nombre ?? '').slice(0, 255)]
     );
   };
 
@@ -48,7 +51,7 @@ module.exports = (app, pool, { validarEvento, valorBD, prepararNuevoEvento }) =>
 
   const leerNumero = (valor) => {
     const n = Number(valor);
-    return Number.isInteger(n) && n > 0 ? n : null;
+    return Number.isInteger(n) && n > 0 && n <= 2147483647 ? n : null;
   };
 
   // la foto la subio esta misma persona (tabla "imagenes", ver imagenes.js); asi nadie puede
@@ -237,6 +240,11 @@ module.exports = (app, pool, { validarEvento, valorBD, prepararNuevoEvento }) =>
     const seguido = leerSeguido(req, res);
     if (!seguido) return;
     try {
+      // tope por persona, para que nadie llene la base de datos con miles de nombres
+      const { rows: [{ total }] } = await pool.query('SELECT COUNT(*)::int AS total FROM seguidos WHERE uid = $1;', [req.usuario.uid]);
+      if (total >= MAX_SEGUIDOS) {
+        return res.status(429).json({ error: `Puedes seguir hasta ${MAX_SEGUIDOS} artistas y lugares. Deja de seguir alguno para agregar otro.` });
+      }
       await pool.query(
         'INSERT INTO seguidos (uid, tipo, nombre, clave) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING;',
         [req.usuario.uid, seguido.tipo, seguido.nombre, seguido.clave]
@@ -350,13 +358,15 @@ module.exports = (app, pool, { validarEvento, valorBD, prepararNuevoEvento }) =>
     ...(fila.autor_correo ? { autor: { nombre: fila.autor_nombre ?? '', correo: fila.autor_correo } } : {}),
   });
 
-  const enlaceValido = (texto) => !texto || /^https:\/\/\S+$/i.test(texto);
-
   app.post('/api/propuestas', conCuenta, async (req, res) => {
     const datos = {};
     for (const campo of Object.keys(CAMPOS_PROPUESTA)) {
       const valor = String(req.body?.[campo] ?? '').trim();
-      if (valor) datos[campo] = valor.slice(0, campo === 'descripcion' ? 2000 : 500);
+      // se recorta al tamano de la columna (antes "lugar" pasaba de 255 y daba error 500);
+      // los enlaces no se recortan, porque un enlace cortado ya no sirve
+      const cortar = !campo.startsWith('enlace') && campo !== 'imagen';
+      const limite = campo === 'descripcion' ? 2000 : LIMITES[campo] ?? 255;
+      if (valor) datos[campo] = cortar ? valor.slice(0, limite) : valor;
     }
 
     const errores = [];
@@ -367,12 +377,7 @@ module.exports = (app, pool, { validarEvento, valorBD, prepararNuevoEvento }) =>
     if (datos.fecha && !errores.length && fechaABD(datos.fecha) < hoyISO()) {
       errores.push('La fecha del evento ya pasó');
     }
-    if (!enlaceValido(datos.enlaceSpotify) || !enlaceValido(datos.enlaceYoutube)) {
-      errores.push('Los enlaces deben empezar con https://');
-    }
-    if (datos.imagen && !datos.imagen.startsWith('/uploads/') && !/^https:\/\//i.test(datos.imagen)) {
-      errores.push('La foto no es válida');
-    }
+    // los enlaces y la foto ya los revisa validarEvento (ver validar.js)
     if (errores.length) return res.status(400).json({ error: errores.join('. ') });
 
     try {
@@ -644,12 +649,13 @@ module.exports = (app, pool, { validarEvento, valorBD, prepararNuevoEvento }) =>
     }
     // se guardan los ultimos 40 mensajes; si aun pesan mas de 200 KB (cada respuesta lleva
     // sus eventos completos), se quitan los mas viejos hasta que quepan
-    let recortados = mensajes.slice(-MAX_MENSAJES_HISTORIAL);
-    let json = JSON.stringify(recortados);
-    while (recortados.length && Buffer.byteLength(json) > MAX_BYTES_HISTORIAL) {
-      recortados = recortados.slice(1);
-      json = JSON.stringify(recortados);
-    }
+    // (cada mensaje se mide una sola vez, para no convertir todo a texto en cada vuelta)
+    const ultimos = mensajes.slice(-MAX_MENSAJES_HISTORIAL);
+    const pesos = ultimos.map((m) => Buffer.byteLength(JSON.stringify(m)) + 1);
+    let total = pesos.reduce((a, b) => a + b, 2);
+    let desde = 0;
+    while (desde < ultimos.length && total > MAX_BYTES_HISTORIAL) total -= pesos[desde++];
+    const json = JSON.stringify(ultimos.slice(desde));
     try {
       await pool.query(
         `INSERT INTO historial_asistente (uid, mensajes) VALUES ($1, $2::jsonb)

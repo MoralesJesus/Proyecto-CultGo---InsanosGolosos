@@ -761,17 +761,15 @@ const leerContexto = (contexto) => {
 // limite de mensajes (para no saturar la laptop)
 // ======================================================================
 
-const LIMITE_POR_MINUTO = 60;
-const historial = new Map(); // ip -> [tiempos]
+// por persona (IP) y en total: asi nadie puede gastarse la cuota de la IA de la nube
+// (antes se borraba toda la lista al pasar de 500 IPs, y con eso se brincaba el limite)
+const { crearLimitador } = require('./seguridad');
+const LIMITE_POR_MINUTO = Number(process.env.ASISTENTE_POR_MINUTO) || 20;
+const LIMITE_TOTAL_POR_MINUTO = Number(process.env.ASISTENTE_TOTAL_POR_MINUTO) || 300;
+const porIp = crearLimitador({ maximo: LIMITE_POR_MINUTO, ventanaMs: 60000 });
+const enTotal = crearLimitador({ maximo: LIMITE_TOTAL_POR_MINUTO, ventanaMs: 60000 });
 
-const excedioLimite = (ip) => {
-  const ahora = Date.now();
-  const recientes = (historial.get(ip) ?? []).filter((t) => ahora - t < 60000);
-  recientes.push(ahora);
-  historial.set(ip, recientes);
-  if (historial.size > 500) historial.clear(); // que no crezca sin limite
-  return recientes.length > LIMITE_POR_MINUTO;
-};
+const excedioLimite = (ip) => porIp(ip) || enTotal('todos');
 
 // ======================================================================
 // ruta

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTitulo } from "../../hooks/useTitulo";
+import CargandoPagina from "../../components/comun/CargandoPagina";
 import type { ChangeEvent, FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useEventos } from "../../context/useEventos";
@@ -38,6 +40,7 @@ function Formulario({ evento, propuesta }: { evento?: Evento; propuesta?: Propue
   const { eventos, agregar, editar } = useEventos();
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
+  useTitulo(evento ? `Editar ${evento.nombre}` : propuesta ? "Publicar propuesta" : "Nuevo evento");
 
   // si es edicion, el formulario arranca con los datos del evento
   const [datos, setDatos] = useState(() =>
@@ -309,7 +312,7 @@ export default function AdminEventoForm() {
   // al venir de "Propuestas" llega la propuesta a publicar
   const propuesta = (useLocation().state as { propuesta?: Propuesta } | null)?.propuesta;
 
-  if (cargando) return <p>Cargando...</p>;
+  if (cargando) return <CargandoPagina />;
 
   // si hay id en la url, es edicion
   if (id) {

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import CampoImagen from "../components/admin/CampoImagen";
 import { proponerEvento, subirImagenUsuario } from "../services/cuentaService";
 import { a12Horas, isoADma } from "../utils/formato";
+import { useTitulo } from "../hooks/useTitulo";
 
 const VACIO = {
   nombre: "",
@@ -30,6 +31,7 @@ export default function ProponerEvento() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [enviada, setEnviada] = useState(false);
+  useTitulo("Proponer un evento");
 
   const cambiar = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setDatos({ ...datos, [e.target.name]: e.target.value });

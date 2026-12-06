@@ -14,7 +14,7 @@ const Buscador: React.FC<BuscadorProps> = ({ valor, onCambio }) => {
       </svg>
       <input
         type="search"
-        placeholder="Buscar evento o artista..."
+        placeholder="Buscar evento, artista, lugar o género..."
         aria-label="Buscar evento o artista"
         value={valor}
         onChange={(e) => onCambio(e.target.value)}

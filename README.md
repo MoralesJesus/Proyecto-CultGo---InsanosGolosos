@@ -402,17 +402,110 @@ Por ahora, el proyecto se encuentra en etapa de planeación, por lo que todavía
 
 ## Cómo correr el proyecto en local
 
-### Backend (Node.js + PostgreSQL)
-1. Crea la base `cultgo` y la tabla con `backend/TablaCultGo!.sql`.
-2. Copia `backend/.env.example` a `backend/.env` y llena `DB_PASSWORD` y `ADMIN_CORREOS` (los mismos correos de `frontend/src/config/admins.ts`).
-3. En `backend/`: `npm install`, `npm run migrar` y `npm start` (puerto 3000).
-4. Opcional: `npm run sembrar` carga 8 eventos de ejemplo en Oaxaca (3 con fecha pasada para probar el filtro de expirados). Se puede correr varias veces sin duplicarlos.
+### Requisitos
+- **Node.js 20 o más nuevo** (incluye `npm`).
+- **PostgreSQL** (el proyecto usa el puerto `5433`; cámbialo en `backend/.env` si el tuyo es `5432`).
+- Un proyecto de **Firebase** con inicio de sesión por Google y por correo habilitados.
+- Opcional: **Ollama** (o una clave de Groq/Gemini) para el asistente con IA. Sin IA el asistente sigue funcionando con palabras clave.
 
-### Frontend (React + Vite)
-En `frontend/`: `npm install` y `npm run dev` (puerto 5173). Si el backend no está en `http://localhost:3000`, copia `frontend/.env.example` a `frontend/.env` y cambia `VITE_API_URL`.
+### 1. Base de datos
+1. Crea la base `cultgo` en PostgreSQL.
+2. Crea la tabla de eventos con `backend/TablaCultGo!.sql`.
+3. Las demás tablas y cambios se aplican con las migraciones (paso 2). Cada migración se puede correr varias veces sin romper nada.
 
-### Administración de eventos
-- El panel `/admin` usa el mismo login de Firebase. Para crear, editar o eliminar eventos el frontend manda el token de Firebase y el backend revisa que el correo esté en `ADMIN_CORREOS` y que esté verificado.
-- En **Eventos → Expirados** aparecen los eventos cuya fecha ya pasó; desde ahí se pueden reprogramar o cambiar de estado (activo, reprogramado, cancelado, finalizado).
-- Rutas: `GET /api/eventos` (pública); `POST /api/eventos`, `PUT|PATCH|DELETE /api/eventos/:id` (alias `/api/events/:id`) requieren `Authorization: Bearer <token de Firebase>`.
-- Para probar sin cuentas reales se puede usar el emulador de Firebase Auth: arranca el backend con `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099` y el frontend con `VITE_FIREBASE_AUTH_EMULATOR=http://127.0.0.1:9099`.
+| Migración | Qué hace |
+|---|---|
+| `001_estado_y_enlaces.sql` | Estado del evento y enlaces de Spotify/YouTube |
+| `002_fecha_y_hora_reales.sql` | Guarda la fecha y la hora como `DATE` y `TIME` |
+| `003_cuentas_de_usuario.sql` | Usuarios, favoritos, recordatorios, seguidos, propuestas, reseñas e historial del asistente |
+
+### 2. Backend (Node.js + Express)
+```bash
+cd backend
+npm install
+cp .env.example .env      # en Windows: copy .env.example .env
+```
+Llena en `backend/.env` al menos `DB_PASSWORD` y `ADMIN_CORREOS`. Luego:
+```bash
+npm run migrar    # aplica todas las migraciones en orden
+npm run sembrar   # opcional: 8 eventos de ejemplo en Oaxaca (no se duplican)
+npm start         # http://localhost:3000
+npm test          # pruebas automáticas
+```
+
+### 3. Frontend (React + Vite)
+```bash
+cd frontend
+npm install
+npm run dev       # http://localhost:5173
+```
+Si el backend no está en `http://localhost:3000`, copia `frontend/.env.example` a `frontend/.env` y cambia `VITE_API_URL`.
+
+Otros comandos: `npm run build` (versión para producción en `dist/`) y `npm run lint` (revisa el código).
+
+### Variables de entorno
+
+**`backend/.env`**
+
+| Variable | Para qué sirve |
+|---|---|
+| `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_NAME`, `DB_PORT` | Conexión a PostgreSQL |
+| `FIREBASE_PROJECT_ID` | Proyecto de Firebase con el que se verifican las sesiones |
+| `ADMIN_CORREOS` | Correos de los administradores, separados por comas |
+| `IA_URL`, `IA_MODELO`, `IA_CLAVE` | Proveedor de IA del asistente (Ollama, Groq, Gemini...) |
+| `SMTP_HOST`, `SMTP_PUERTO`, `SMTP_USUARIO`, `SMTP_CLAVE`, `CORREO_REMITENTE` | Envío de correos. Si `SMTP_HOST` está vacío, los correos se muestran en la consola del backend |
+| `SITIO_URL` | Dirección de la página, para los enlaces de los correos |
+
+**`frontend/.env`** (opcional)
+
+| Variable | Para qué sirve |
+|---|---|
+| `VITE_API_URL` | Dirección del backend |
+| `VITE_CORREO_CONTACTO` | Correo que aparece en la página "Acerca" |
+| `VITE_FIREBASE_AUTH_EMULATOR` | Solo para pruebas con el emulador de Firebase |
+
+### Cuentas de usuario
+La página se puede usar **sin cuenta**: ver eventos, buscar, filtrar, usar el mapa, el asistente, agregar al calendario y compartir.
+
+Con una cuenta (Google o correo verificado) se desbloquea:
+- **Favoritos**: guardar eventos para verlos en *Mi cuenta*.
+- **Recordatorios por correo**: un aviso cuando falta un día o menos para el evento.
+- **Seguir artistas y lugares**: un correo cuando se publica un evento nuevo de ellos.
+- **Reseñas con foto** de los eventos.
+- **Historial del asistente** guardado en la cuenta.
+- **Proponer eventos**: llegan al panel de administración para revisarse.
+
+Cuando alguien sin cuenta intenta usar una de estas funciones, aparece el aviso “Inicia sesión o regístrate”.
+
+### Correos
+Los recordatorios se revisan cada 30 minutos y cada uno se manda una sola vez. Para enviarlos de verdad con Gmail:
+1. Activa la verificación en dos pasos en tu cuenta de Google.
+2. Crea una **contraseña de aplicación** y ponla en `SMTP_CLAVE` (no uses tu contraseña normal).
+3. `SMTP_HOST=smtp.gmail.com`, `SMTP_PUERTO=465`, `SMTP_USUARIO=tu-correo@gmail.com`.
+
+### Administración
+- El panel está en `/admin`. Entra con una cuenta cuyo correo esté en `ADMIN_CORREOS` (backend) **y** en `frontend/src/config/admins.ts` (frontend), y que esté verificado.
+- **Eventos**: crear, editar, eliminar y cambiar de estado (activo, reprogramado, cancelado, finalizado). En **Expirados** aparecen los eventos cuya fecha ya pasó.
+- **Propuestas**: aprobar (abre el formulario con los datos de la propuesta) o rechazar con un motivo, que se le avisa por correo a quien la mandó.
+
+### API
+| Ruta | Acceso |
+|---|---|
+| `GET /api/eventos` | Pública |
+| `POST /api/eventos`, `PUT/PATCH/DELETE /api/eventos/:id` | Administradores |
+| `POST /api/asistente` | Pública |
+| `GET /api/eventos/:id/resenas` | Pública |
+| `/api/cuenta/...` (favoritos, recordatorios, seguidos, mis propuestas, historial) | Con sesión |
+| `POST /api/propuestas`, `POST /api/eventos/:id/resenas`, `DELETE /api/resenas/:id`, `POST /api/imagenes/usuario` | Con sesión |
+| `GET /api/propuestas`, `PATCH /api/propuestas/:id`, `POST /api/imagenes` | Administradores |
+
+Las rutas protegidas reciben `Authorization: Bearer <token de Firebase>`.
+
+### Pruebas automáticas
+En `backend/` corre `npm test`. Se prueban, sin necesidad de base de datos ni IA:
+- La conversión de fechas y horas entre la página y PostgreSQL.
+- El lector de mensajes del asistente: fechas (“mañana”, “el 5 de diciembre”), géneros, cercanía, tipo de pregunta y filtros.
+- Que el texto de los usuarios no rompa el HTML de los correos.
+
+### Probar sin cuentas reales
+Se puede usar el emulador de Firebase Auth: arranca el backend con `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099` y el frontend con `VITE_FIREBASE_AUTH_EMULATOR=http://127.0.0.1:9099`.

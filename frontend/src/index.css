@@ -112,9 +112,44 @@ img {
 }
 
 /* contorno visible al navegar con Tab */
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--cempasuchil);
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--cempasuchil-claro);
   outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* el destino del enlace "Saltar al contenido" no necesita contorno */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* enlace "Saltar al contenido": invisible hasta que se llega con Tab */
+.saltar-contenido {
+  position: fixed;
+  z-index: 10000;
+  top: 12px;
+  left: 12px;
+  padding: 10px 18px;
+  font-weight: 700;
+  color: #0e0f22;
+  background-color: var(--cempasuchil);
+  border-radius: 999px;
+  transform: translateY(-160%);
+  transition: transform var(--rapido);
+}
+
+.saltar-contenido:focus {
+  transform: translateY(0);
+}
+
+/* texto solo para lectores de pantalla */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* si el usuario pide menos movimiento, se quitan las animaciones */

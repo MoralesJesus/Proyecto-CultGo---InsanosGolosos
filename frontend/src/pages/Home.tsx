@@ -5,14 +5,14 @@ import FiltroFecha from '../components/filtros/FiltroFecha';
 import { useEventos } from '../context/useEventos';
 import { calcularDistancia } from '../utils/distancia';
 import { useAuth } from '../context/useAuth';
-import { cerrarSesion } from '../services/firebase';
-import { esAdmin } from '../config/admins';
 import { enlaceLogin } from '../utils/sesion';
 import Footer from '../components/layout/Footer';
+import MenuUsuario from '../components/layout/MenuUsuario';
 import Asistente from '../components/asistente/Asistente';
-import { fechaHora, ordenarAgenda } from '../utils/agenda';
+import { claseEstado, fechaHora, ordenarAgenda } from '../utils/agenda';
 import type { EventoEnAgenda } from '../utils/agenda';
-import { partesFecha } from '../utils/formato';
+import { fechaLarga, partesFecha } from '../utils/formato';
+import { normalizar } from '../utils/texto';
 import { enlaceRuta } from '../utils/mapas';
 import { fondoImagen } from '../utils/imagenes';
 import CuentaRegresiva from '../components/inicio/CuentaRegresiva';
@@ -22,6 +22,10 @@ import { useRequiereCuenta } from '../context/useRequiereCuenta';
 import FotoEvento from '../components/eventos/FotoEvento';
 import MapaCercanos from '../components/inicio/MapaCercanos';
 import Loteria from '../components/inicio/Loteria';
+import { EsqueletoInicio } from '../components/comun/Esqueletos';
+import { useTitulo } from '../hooks/useTitulo';
+import { FILTROS_RAPIDOS, enRango, rangoRapido } from '../utils/filtrosRapidos';
+import type { FiltroRapido } from '../utils/filtrosRapidos';
 import '../styles/inicio.css';
 
 // convierte "20/10/2026" a "2026-10-20" para poder comparar con el input tipo date
@@ -35,14 +39,17 @@ const Home = () => {
   const pedirCuenta = useRequiereCuenta();
   const navigate = useNavigate();
   const { eventos, cargando, error } = useEventos();
+  useTitulo();
 
   // lista de generos disponibles, sacada de los eventos (sin repetidos)
   const generosDisponibles = [...new Set(eventos.map((e) => e.genero))];
   const [busqueda, setBusqueda] = useState('');
   const [genero, setGenero] = useState('');
   const [fecha, setFecha] = useState('');
+  const [rapido, setRapido] = useState<FiltroRapido>('');
   const [ubicacion, setUbicacion] = useState<{ lat: number; lon: number } | null>(null);
   const [cargandoUbicacion, setCargandoUbicacion] = useState(false);
+  const [errorUbicacion, setErrorUbicacion] = useState('');
   // resultados que mando el asistente a la lista ("Ver en la página")
   const [delAsistente, setDelAsistente] = useState<{ ids: number[]; pregunta: string } | null>(null);
   const listaRef = useRef<HTMLParagraphElement>(null);
@@ -52,6 +59,7 @@ const Home = () => {
     setBusqueda('');
     setGenero('');
     setFecha('');
+    setRapido('');
     setDelAsistente({ ids, pregunta });
     // se baja hasta la lista para que se vean
     setTimeout(() => listaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
@@ -61,6 +69,7 @@ const Home = () => {
     // pide permiso al navegador y guarda la ubicacion del usuario
     const obtenerUbicacion = () => {
     setCargandoUbicacion(true);
+    setErrorUbicacion('');
     navigator.geolocation.getCurrentPosition(
       (posicion) => {
         setUbicacion({
@@ -71,7 +80,11 @@ const Home = () => {
       },
       (error) => {
         console.error('Error al obtener ubicacion:', error);
-        alert('No se pudo obtener tu ubicación. Intenta de nuevo.');
+        setErrorUbicacion(
+          error.code === error.PERMISSION_DENIED
+            ? 'No diste permiso para usar tu ubicación. Puedes activarlo en el candado junto a la dirección.'
+            : 'No pudimos obtener tu ubicación. Intenta de nuevo.'
+        );
         setCargandoUbicacion(false);
       },
       {
@@ -82,16 +95,29 @@ const Home = () => {
     );
   };
 
+  const hayFiltros = !!(busqueda || genero || fecha || rapido || delAsistente);
+  const quitarFiltros = () => {
+    setBusqueda('');
+    setGenero('');
+    setFecha('');
+    setRapido('');
+    setDelAsistente(null);
+  };
+
   // filtro combinado: texto + genero + fecha
     const eventosFiltrados = eventos
     .filter((evento) => {
+      // busca en nombre, artista, lugar y genero, sin importar acentos ni mayusculas
+      const buscado = normalizar(busqueda);
       const coincideTexto =
-        evento.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-        evento.artista.toLowerCase().includes(busqueda.toLowerCase());
+        !buscado ||
+        [evento.nombre, evento.artista, evento.lugar, evento.genero].some((t) => normalizar(t ?? '').includes(buscado));
 
       const coincideGenero = genero === '' || evento.genero === genero;
 
-      const coincideFecha = fecha === '' || convertirFecha(evento.fecha) === fecha;
+      const coincideFecha =
+        (fecha === '' || convertirFecha(evento.fecha) === fecha) &&
+        (rapido === '' || (enRango(evento.fecha, rangoRapido(rapido)) && evento.estado !== 'cancelado'));
 
       const coincideAsistente = !delAsistente || delAsistente.ids.includes(evento.id);
 
@@ -128,14 +154,14 @@ const Home = () => {
     const { dia, mes, semana } = partesFecha(evento.fecha);
     const km = distancia(evento);
     return (
-      <Link key={evento.id} to={`/evento/${evento.id}`} className={`fila-evento${grupo === 'terminado' ? ' pasada' : ''}`}>
+      <Link key={evento.id} to={`/evento/${evento.id}`} className={`fila-evento${grupo === 'terminado' ? ' pasada' : ''}${claseEstado(evento)}`}>
         <FotoEvento evento={evento} className="fila-foto" />
         <span className="fila-fecha">
           <b>{dia}</b> {mes}
           <small>{semana}</small>
         </span>
         <span className="fila-nombre">
-          {etiqueta && <span className="fila-etiqueta">{etiqueta}</span>}
+          {etiqueta && <span className={`fila-etiqueta${claseEstado(evento)}`}>{etiqueta}</span>}
           {evento.nombre}
           <small>
             {evento.genero} · {evento.hora}
@@ -182,21 +208,7 @@ const Home = () => {
           </div>
           <div className="inicio-sesion">
             {user ? (
-              <>
-                <span className="saludo">Hola, {user.displayName || user.email}</span>
-                <Link to="/mi-cuenta" className="boton-contorno">
-                  Mi cuenta
-                </Link>
-                {/* solo los correos de config/admins.ts ven este boton */}
-                {esAdmin(user.email) && (
-                  <Link to="/admin" className="boton-contorno boton-admin-nav">
-                    Panel de admin
-                  </Link>
-                )}
-                <button onClick={cerrarSesion} className="boton-contorno">
-                  Cerrar sesión
-                </button>
-              </>
+              <MenuUsuario user={user} />
             ) : (
               <>
                 <Link to={enlaceLogin()} className="boton-contorno">
@@ -254,7 +266,13 @@ const Home = () => {
         <div className="filtros-fila">
           <Buscador valor={busqueda} onCambio={setBusqueda} />
           <div className="grupo-fecha">
-            <FiltroFecha fechaSeleccionada={fecha} onCambio={setFecha} />
+            <FiltroFecha
+              fechaSeleccionada={fecha}
+              onCambio={(f) => {
+                setFecha(f);
+                if (f) setRapido('');
+              }}
+            />
             {fecha && (
               <button onClick={() => setFecha('')} className="boton-limpiar">
                 Limpiar fecha
@@ -268,6 +286,24 @@ const Home = () => {
             </svg>
             {cargandoUbicacion ? 'Buscando ubicación...' : ubicacion ? 'Ordenado por cercanía' : 'Ordenar por cercanía'}
           </button>
+          {errorUbicacion && <p className="aviso-ubicacion" role="alert">{errorUbicacion}</p>}
+        </div>
+
+        <div className="pildoras pildoras-rapidas" role="group" aria-label="Filtrar por fecha">
+          {FILTROS_RAPIDOS.map((f) => (
+            <button
+              key={f.valor}
+              type="button"
+              className={`pildora${rapido === f.valor ? ' activa' : ''}`}
+              aria-pressed={rapido === f.valor}
+              onClick={() => {
+                setRapido(rapido === f.valor ? '' : f.valor);
+                setFecha('');
+              }}
+            >
+              {f.texto}
+            </button>
+          ))}
         </div>
 
         <div className="pildoras" role="group" aria-label="Filtrar por género">
@@ -296,18 +332,32 @@ const Home = () => {
 
       <p className="inicio-contador" ref={listaRef}>
         {eventosFiltrados.length} {eventosFiltrados.length === 1 ? 'evento encontrado' : 'eventos encontrados'}
+        {hayFiltros && (
+          <button type="button" className="quitar-filtros" onClick={quitarFiltros}>
+            Quitar filtros
+          </button>
+        )}
       </p>
 
       {cargando ? (
-        <p className="mensaje-lista">Cargando eventos...</p>
+        <EsqueletoInicio />
       ) : error ? (
         <p className="mensaje-lista">{error}</p>
       ) : eventosFiltrados.length === 0 ? (
-        <p className="mensaje-lista">
-          {fecha
-            ? `No hay eventos disponibles en la fecha ${fecha}.`
-            : 'No hay eventos disponibles con esos filtros.'}
-        </p>
+        <div className="mensaje-lista sin-resultados">
+          <p>
+            {fecha
+              ? `No hay eventos el ${fechaLarga(fecha.split('-').reverse().join('/')).toLowerCase()}.`
+              : rapido
+                ? `No hay eventos ${FILTROS_RAPIDOS.find((f) => f.valor === rapido)?.texto.toLowerCase()}.`
+                : 'No encontramos eventos con esos filtros.'}
+          </p>
+          {hayFiltros && (
+            <button type="button" className="boton-cuenta" onClick={quitarFiltros}>
+              Ver todos los eventos
+            </button>
+          )}
+        </div>
       ) : (
         <>
           {/* ---------- esta semana: carteles ---------- */}

@@ -41,7 +41,7 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
 
   const errorBD = (res, contexto, error) => {
     console.error(`Error ${contexto}:`, error);
-    res.status(500).json({ error: 'Error en la base de datos' });
+    res.status(500).json({ error: 'Tuvimos un problema con la base de datos. Intenta de nuevo en un momento.' });
   };
 
   const leerNumero = (valor) => {
@@ -52,7 +52,7 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
   // regresa el evento o responde 404
   const buscarEvento = async (res, id) => {
     if (!id) {
-      res.status(400).json({ error: 'Id de evento invalido' });
+      res.status(400).json({ error: 'Ese evento no existe' });
       return null;
     }
     const { rows } = await pool.query(
@@ -60,7 +60,7 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
       [id]
     );
     if (!rows.length) {
-      res.status(404).json({ error: 'Evento no encontrado' });
+      res.status(404).json({ error: 'No encontramos ese evento' });
       return null;
     }
     return rows[0];
@@ -300,7 +300,7 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
 
     const errores = [];
     for (const campo of ['nombre', 'artista', 'fecha', 'lugar']) {
-      if (!datos[campo]) errores.push(`Falta el campo ${campo}`);
+      if (!datos[campo]) errores.push(`Falta ${{ nombre: 'el nombre del evento', artista: 'el artista', fecha: 'la fecha', lugar: 'el lugar' }[campo]}`);
     }
     errores.push(...validarEvento(datos));
     if (datos.fecha && !errores.length) {
@@ -372,7 +372,7 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
     const estado = req.body?.estado;
     const motivo = String(req.body?.motivo ?? '').trim().slice(0, 500);
     const eventoId = estado === 'aprobada' ? leerNumero(req.body?.eventoId) : null;
-    if (!id) return res.status(400).json({ error: 'Id de propuesta invalido' });
+    if (!id) return res.status(400).json({ error: 'Esa propuesta no existe' });
     if (!['aprobada', 'rechazada'].includes(estado)) {
       return res.status(400).json({ error: 'El estado debe ser aprobada o rechazada' });
     }
@@ -430,7 +430,7 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
   // publico: cualquiera puede leer las reseñas
   app.get('/api/eventos/:id/resenas', usuarioOpcional, async (req, res) => {
     const id = leerNumero(req.params.id);
-    if (!id) return res.status(400).json({ error: 'Id de evento invalido' });
+    if (!id) return res.status(400).json({ error: 'Ese evento no existe' });
     try {
       const { rows } = await pool.query(
         `SELECT r.*, u.nombre AS autor_nombre FROM resenas r JOIN usuarios u ON u.uid = r.uid
@@ -479,7 +479,7 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
   // borrar: la persona que la escribio o un admin
   app.delete('/api/resenas/:id', conCuenta, async (req, res) => {
     const id = leerNumero(req.params.id);
-    if (!id) return res.status(400).json({ error: 'Id de reseña invalido' });
+    if (!id) return res.status(400).json({ error: 'Esa reseña no existe' });
     try {
       const { rowCount } = esAdmin(req.usuario.correo)
         ? await pool.query('DELETE FROM resenas WHERE id = $1;', [id])
@@ -507,7 +507,7 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
   app.put('/api/cuenta/historial', conCuenta, async (req, res) => {
     const mensajes = req.body?.mensajes;
     if (!Array.isArray(mensajes) || mensajes.some((m) => typeof m !== 'object' || m === null || typeof m.texto !== 'string')) {
-      return res.status(400).json({ error: 'Historial invalido' });
+      return res.status(400).json({ error: 'No se pudo guardar el historial' });
     }
     const recortados = mensajes.slice(-MAX_MENSAJES_HISTORIAL);
     const json = JSON.stringify(recortados);

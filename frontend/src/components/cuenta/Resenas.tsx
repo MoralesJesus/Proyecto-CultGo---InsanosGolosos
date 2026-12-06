@@ -9,6 +9,8 @@ import { esExpirado } from "../../utils/formato";
 import { urlImagen } from "../../utils/imagenes";
 import CampoImagen from "../admin/CampoImagen";
 import { esAdmin } from "../../config/admins";
+import Dialogo from "../comun/Dialogo";
+import { EsqueletoLista } from "../comun/Esqueletos";
 
 const Estrellas = ({ valor }: { valor: number }) => (
   <span className="estrellas" aria-label={`${valor} de 5 estrellas`}>
@@ -37,6 +39,9 @@ export default function Resenas({ evento }: { evento: Evento }) {
   const [foto, setFoto] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
+  const [porBorrar, setPorBorrar] = useState<Resena | null>(null);
+  const [borrando, setBorrando] = useState(false);
+  const [errorLista, setErrorLista] = useState("");
 
   // se recargan al cambiar de sesion para saber cual es "la mia"
   useEffect(() => {
@@ -85,13 +90,18 @@ export default function Resenas({ evento }: { evento: Evento }) {
     }
   };
 
-  const borrar = async (resena: Resena) => {
-    if (!window.confirm("¿Borrar esta reseña?")) return;
+  const borrar = async () => {
+    if (!porBorrar) return;
+    setBorrando(true);
+    setErrorLista("");
     try {
-      await borrarResena(resena.id);
-      setResenas((actuales) => actuales.filter((r) => r.id !== resena.id));
+      await borrarResena(porBorrar.id);
+      setResenas((actuales) => actuales.filter((r) => r.id !== porBorrar.id));
     } catch (err) {
-      alert(err instanceof Error ? err.message : "No se pudo borrar la reseña.");
+      setErrorLista(err instanceof Error ? err.message : "No se pudo borrar la reseña.");
+    } finally {
+      setBorrando(false);
+      setPorBorrar(null);
     }
   };
 
@@ -159,7 +169,7 @@ export default function Resenas({ evento }: { evento: Evento }) {
       )}
 
       {cargando ? (
-        <p className="resenas-vacio">Cargando reseñas...</p>
+        <EsqueletoLista filas={2} />
       ) : resenas.length === 0 ? (
         <p className="resenas-vacio">
           {yaFue
@@ -178,17 +188,30 @@ export default function Resenas({ evento }: { evento: Evento }) {
               {r.texto && <p>{r.texto}</p>}
               {r.foto && (
                 <a href={urlImagen(r.foto)} target="_blank" rel="noopener noreferrer">
-                  <img src={urlImagen(r.foto)} alt={`Foto de ${r.propia ? "tu reseña" : r.autor}`} className="resena-foto" />
+                  <img src={urlImagen(r.foto)} alt={`Foto de ${r.propia ? "tu reseña" : r.autor}`} className="resena-foto" loading="lazy" decoding="async" />
                 </a>
               )}
               {(r.propia || esAdmin(user?.email)) && (
-                <button type="button" className="resena-borrar" onClick={() => borrar(r)}>
+                <button type="button" className="resena-borrar" onClick={() => setPorBorrar(r)}>
                   Borrar
                 </button>
               )}
             </li>
           ))}
         </ul>
+      )}
+      {errorLista && <p className="mensaje-error">{errorLista}</p>}
+
+      {porBorrar && (
+        <Dialogo
+          titulo="Borrar reseña"
+          texto={porBorrar.propia ? "¿Seguro que quieres borrar tu reseña? No se puede deshacer." : `¿Borrar la reseña de ${porBorrar.autor}? No se puede deshacer.`}
+          textoConfirmar="Borrar"
+          peligro
+          ocupado={borrando}
+          onConfirmar={borrar}
+          onCancelar={() => setPorBorrar(null)}
+        />
       )}
     </section>
   );

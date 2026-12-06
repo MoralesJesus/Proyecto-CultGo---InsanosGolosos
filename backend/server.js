@@ -32,6 +32,11 @@ const CAMPOS = {
   imagen: 'imagen',
 };
 const OBLIGATORIOS = ['nombre', 'artista', 'fecha'];
+// nombres de los campos como los ve la gente (para los mensajes de error)
+const NOMBRES = {
+  nombre: 'el nombre del evento', artista: 'el artista', fecha: 'la fecha', lugar: 'el lugar',
+  latitud: 'La latitud', longitud: 'La longitud',
+};
 const ESTADOS_VALIDOS = ['activo', 'reprogramado', 'cancelado', 'finalizado'];
 
 // Fila de PostgreSQL -> objeto que espera el frontend
@@ -59,22 +64,22 @@ const aEvento = (fila) => ({
 const validarEvento = (datos) => {
   const errores = [];
   for (const campo of OBLIGATORIOS) {
-    if (campo in datos && !String(datos[campo] ?? '').trim()) errores.push(`El campo ${campo} es obligatorio`);
+    if (campo in datos && !String(datos[campo] ?? '').trim()) errores.push(`Falta ${NOMBRES[campo] ?? campo}`);
   }
   if ('fecha' in datos && datos.fecha && !fechaValida(datos.fecha)) {
-    errores.push('La fecha debe tener el formato DD/MM/YYYY');
+    errores.push('La fecha no es válida (usa el formato DD/MM/AAAA)');
   }
   // acepta "20:00" o "8:00 PM" (el panel guarda la hora en formato de 12 horas)
   if ('hora' in datos && datos.hora && !horaValida(datos.hora)) {
-    errores.push('La hora debe ser como "20:00" o "8:00 PM"');
+    errores.push('La hora no es válida (por ejemplo, "20:00" u "8:00 PM")');
   }
   if ('estado' in datos && !ESTADOS_VALIDOS.includes(datos.estado)) {
-    errores.push(`El estado debe ser uno de: ${ESTADOS_VALIDOS.join(', ')}`);
+    errores.push(`El estado debe ser: ${ESTADOS_VALIDOS.join(', ')}`);
   }
   for (const [campo, limite] of [['latitud', 90], ['longitud', 180]]) {
     if (campo in datos && datos[campo] !== null) {
       const valor = Number(datos[campo]);
-      if (Number.isNaN(valor) || Math.abs(valor) > limite) errores.push(`${campo} invalida`);
+      if (Number.isNaN(valor) || Math.abs(valor) > limite) errores.push(`${NOMBRES[campo]} no es válida`);
     }
   }
   return errores;
@@ -89,13 +94,13 @@ const valorBD = (campo, valor) => {
 
 const errorBD = (res, contexto, error) => {
   console.error(`Error ${contexto}:`, error);
-  res.status(500).json({ error: 'Error en la base de datos' });
+  res.status(500).json({ error: 'Tuvimos un problema con la base de datos. Intenta de nuevo en un momento.' });
 };
 
 const leerId = (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    res.status(400).json({ error: 'Id de evento invalido' });
+    res.status(400).json({ error: 'Ese evento no existe' });
     return null;
   }
   return id;
@@ -117,7 +122,7 @@ app.get('/api/eventos', async (req, res) => {
 app.post('/api/eventos', requiereAdmin, async (req, res) => {
   const datos = req.body ?? {};
   const faltantes = OBLIGATORIOS.filter((c) => !(c in datos));
-  const errores = [...faltantes.map((c) => `El campo ${c} es obligatorio`), ...validarEvento(datos)];
+  const errores = [...faltantes.map((c) => `Falta ${NOMBRES[c]}`), ...validarEvento(datos)];
   if (errores.length) return res.status(400).json({ error: errores.join('. ') });
 
   const campos = Object.keys(CAMPOS).filter((c) => datos[c] !== undefined);
@@ -145,14 +150,14 @@ const actualizarEvento = (reemplazar) => async (req, res) => {
   const datos = { ...(req.body ?? {}) };
   if (reemplazar) {
     const faltantes = OBLIGATORIOS.filter((c) => !(c in datos));
-    if (faltantes.length) return res.status(400).json({ error: `Faltan campos: ${faltantes.join(', ')}` });
+    if (faltantes.length) return res.status(400).json({ error: `Falta ${faltantes.map((c) => NOMBRES[c]).join(', ')}` });
     for (const campo of Object.keys(CAMPOS)) {
       if (datos[campo] === undefined && campo !== 'estado') datos[campo] = null;
     }
   }
 
   const campos = Object.keys(CAMPOS).filter((c) => datos[c] !== undefined);
-  if (!campos.length) return res.status(400).json({ error: 'No se envio ningun campo para actualizar' });
+  if (!campos.length) return res.status(400).json({ error: 'No hay cambios que guardar' });
 
   const errores = validarEvento(datos);
   if (errores.length) return res.status(400).json({ error: errores.join('. ') });
@@ -166,7 +171,7 @@ const actualizarEvento = (reemplazar) => async (req, res) => {
   try {
     const antes = await pool.query('SELECT fecha::text AS fecha FROM eventos_cultgo WHERE id = $1;', [id]);
     const { rows } = await pool.query(query, [...campos.map((c) => valorBD(c, datos[c])), id]);
-    if (!rows.length) return res.status(404).json({ error: 'Evento no encontrado' });
+    if (!rows.length) return res.status(404).json({ error: 'No encontramos ese evento' });
     res.json(aEvento(rows[0]));
     // si cambio la fecha, los recordatorios se vuelven a mandar con la fecha nueva
     if (antes.rows[0] && antes.rows[0].fecha !== rows[0].fecha) cuenta.reiniciarRecordatorios(id);
@@ -181,7 +186,7 @@ const eliminarEvento = async (req, res) => {
   if (id === null) return;
   try {
     const { rowCount } = await pool.query('DELETE FROM eventos_cultgo WHERE id = $1;', [id]);
-    if (!rowCount) return res.status(404).json({ error: 'Evento no encontrado' });
+    if (!rowCount) return res.status(404).json({ error: 'No encontramos ese evento' });
     res.status(204).end();
   } catch (error) {
     errorBD(res, 'eliminando el evento', error);

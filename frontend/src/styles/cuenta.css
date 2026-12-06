@@ -564,3 +564,350 @@
   border: 1px solid var(--borde-fuerte);
   border-radius: var(--radio-s);
 }
+
+/* ---------- dialogo de confirmacion (boton rojo) ---------- */
+
+.aviso-cuenta-botones button {
+  flex: 1;
+  min-height: 46px;
+  font: inherit;
+  font-weight: 700;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.aviso-cuenta-botones button.aviso-cuenta-secundario {
+  background: transparent;
+}
+
+.aviso-cuenta-peligro {
+  color: #fff;
+  background-color: var(--grana);
+}
+
+.aviso-cuenta-peligro:hover:not(:disabled) {
+  background-color: #e0516f;
+}
+
+/* ---------- esqueletos de carga ---------- */
+
+.esqueleto {
+  background: linear-gradient(90deg, rgba(236, 233, 245, 0.06) 25%, rgba(236, 233, 245, 0.13) 50%, rgba(236, 233, 245, 0.06) 75%);
+  background-size: 200% 100%;
+  border-radius: var(--radio-m);
+  animation: esqueletoBrillo 1.4s ease-in-out infinite;
+}
+
+@keyframes esqueletoBrillo {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.esqueleto-inicio {
+  width: 100%;
+  max-width: var(--ancho, 1200px);
+  margin: 0 auto;
+  padding: var(--e-6) 32px;
+}
+
+.esqueleto-titulo {
+  width: 220px;
+  height: 34px;
+  margin: var(--e-5) 0;
+}
+
+.esqueleto-carteles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--e-4);
+}
+
+.esqueleto-cartel {
+  height: 360px;
+}
+
+.esqueleto-fila {
+  height: 72px;
+  margin-bottom: var(--e-2);
+}
+
+.esqueleto-portada {
+  height: 280px;
+  margin: var(--e-4) 0;
+}
+
+.esqueleto-linea {
+  height: 18px;
+  margin-bottom: var(--e-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .esqueleto-inicio {
+    padding-inline: 16px;
+  }
+}
+
+/* ---------- 404 ---------- */
+
+.no-encontrado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.no-encontrado-codigo {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: clamp(110px, 25vw, 200px);
+  font-weight: 900;
+  line-height: 0.9;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--cempasuchil);
+}
+
+.no-encontrado h1 {
+  margin: var(--e-4) 0 var(--e-2);
+  font-family: var(--fuente-titulo);
+  font-size: clamp(32px, 6vw, 48px);
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.no-encontrado > p {
+  max-width: 440px;
+  margin: 0 0 var(--e-5);
+  color: var(--texto-suave);
+}
+
+.cargando-pagina {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+}
+
+.cargando-pagina .spinner {
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+  border-color: rgba(236, 233, 245, 0.15);
+  border-top-color: var(--cempasuchil);
+}
+
+.aviso-ubicacion {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: #ff9db0;
+}
+
+/* ---------- agregar al calendario y compartir ---------- */
+
+.mas-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+  margin: calc(var(--e-5) * -1 + var(--e-2)) 0 var(--e-5);
+}
+
+.mas-acciones-caja {
+  position: relative;
+}
+
+.menu-flotante {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  padding: 6px;
+  background-color: var(--anil-700);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio-m);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  animation: avisoSube var(--rapido) var(--salida) both;
+}
+
+.menu-flotante a,
+.menu-flotante button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--texto);
+  text-decoration: none;
+  background: none;
+  border: none;
+  border-radius: var(--radio-s);
+  cursor: pointer;
+}
+
+.menu-flotante a:hover,
+.menu-flotante button:hover,
+.menu-flotante a:focus-visible,
+.menu-flotante button:focus-visible {
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- avisos de estado en el detalle ---------- */
+
+.detalle-aviso {
+  margin: 0;
+  padding: 12px var(--e-5);
+  font-weight: 600;
+}
+
+.detalle-aviso-cancelado {
+  color: #fff;
+  background-color: var(--grana);
+}
+
+.detalle-aviso-reprogramado {
+  color: #14131f;
+  background-color: var(--cempasuchil);
+}
+
+.detalle-aviso-finalizado {
+  color: var(--texto-suave);
+  background-color: var(--anil-700);
+}
+
+.detalle-cuando {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #14131f;
+  background-color: var(--cempasuchil);
+  border-radius: 999px;
+}
+
+/* ---------- menu de usuario (barra del inicio) ---------- */
+
+.menu-usuario {
+  position: relative;
+}
+
+.menu-usuario-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 4px 14px 4px 4px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(18, 19, 42, 0.45);
+  border: 1px solid rgba(236, 233, 245, 0.35);
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.menu-usuario-boton:hover,
+.menu-usuario-boton[aria-expanded="true"] {
+  border-color: var(--cempasuchil);
+}
+
+.menu-usuario-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  font-weight: 800;
+  color: #14131f;
+  background-color: var(--cempasuchil);
+  border-radius: 50%;
+}
+
+.menu-usuario-nombre {
+  max-width: 180px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.menu-usuario-flecha {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.menu-usuario-lista {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 230px;
+  padding: 6px;
+  background-color: var(--anil-800);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio-m);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  animation: avisoSube var(--rapido) var(--salida) both;
+}
+
+.menu-usuario-correo {
+  margin: 0;
+  padding: 8px 12px 10px;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--texto-tenue);
+  text-overflow: ellipsis;
+  border-bottom: 1px solid var(--borde);
+}
+
+.menu-usuario-lista a,
+.menu-usuario-lista button {
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  color: var(--texto);
+  text-decoration: none;
+  background: none;
+  border: none;
+  border-radius: var(--radio-s);
+  cursor: pointer;
+}
+
+.menu-usuario-lista a:hover,
+.menu-usuario-lista button:hover,
+.menu-usuario-lista a:focus-visible,
+.menu-usuario-lista button:focus-visible {
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.menu-usuario-lista .menu-usuario-admin {
+  color: var(--cempasuchil);
+}
+
+@media (max-width: 640px) {
+  .menu-usuario-nombre {
+    display: none;
+  }
+
+  .menu-usuario-boton {
+    padding-right: 10px;
+  }
+}

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { EsqueletoLista } from "../../components/comun/Esqueletos";
+import { useTitulo } from "../../hooks/useTitulo";
 import { Link, useSearchParams } from "react-router-dom";
 import { useEventos } from "../../context/useEventos";
 import Confirmacion from "../../components/admin/Confirmacion";
@@ -16,6 +18,7 @@ const FILTROS: { valor: Filtro; texto: string }[] = [
 export default function AdminEventos() {
   const { eventos, cargando, error, borrar } = useEventos();
   const [porBorrar, setPorBorrar] = useState<Evento | null>(null);
+  useTitulo("Eventos · Admin");
   const [errorBorrar, setErrorBorrar] = useState("");
 
   // el filtro va en la url (?filtro=expirados) para poder enlazarlo desde el inicio
@@ -83,7 +86,7 @@ export default function AdminEventos() {
       {errorBorrar && <p className="admin-error">{errorBorrar}</p>}
 
       {cargando ? (
-        <p>Cargando eventos...</p>
+        <EsqueletoLista filas={5} />
       ) : error ? (
         <p className="admin-error">{error}</p>
       ) : visibles.length === 0 ? (

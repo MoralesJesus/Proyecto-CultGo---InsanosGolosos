@@ -6,6 +6,7 @@ import {
   registrarConCorreo,
 } from "../services/firebase";
 import { destinoSeguro } from "../utils/sesion";
+import { useTitulo } from "../hooks/useTitulo";
 
 const traducirError = (codigo: string) => {
   switch (codigo) {
@@ -39,6 +40,7 @@ const Login = () => {
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
   const [cargandoGoogle, setCargandoGoogle] = useState(false);
+  useTitulo(modoRegistro ? "Crear cuenta" : "Iniciar sesión");
 
   const handleGoogle = async () => {
     setError("");

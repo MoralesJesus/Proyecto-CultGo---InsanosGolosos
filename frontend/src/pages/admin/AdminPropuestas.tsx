@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import type { EstadoPropuesta, Propuesta } from "../../types";
 import { obtenerPropuestas, revisarPropuesta } from "../../services/cuentaService";
 import { urlImagen } from "../../utils/imagenes";
+import { EsqueletoLista } from "../../components/comun/Esqueletos";
+import { useTitulo } from "../../hooks/useTitulo";
 
 const FILTROS: { valor: EstadoPropuesta; texto: string }[] = [
   { valor: "pendiente", texto: "Pendientes" },
@@ -18,6 +20,7 @@ export default function AdminPropuestas() {
   const estado = (FILTROS.find((f) => f.valor === parametros.get("estado"))?.valor ?? "pendiente") as EstadoPropuesta;
 
   const [propuestas, setPropuestas] = useState<Propuesta[]>([]);
+  useTitulo("Propuestas · Admin");
   // para que pestaña ya se cargo la lista
   const [cargadoDe, setCargadoDe] = useState<EstadoPropuesta | null>(null);
   const cargando = cargadoDe !== estado;
@@ -82,7 +85,7 @@ export default function AdminPropuestas() {
       {error && <p className="admin-error">{error}</p>}
 
       {cargando ? (
-        <p>Cargando propuestas...</p>
+        <EsqueletoLista />
       ) : propuestas.length === 0 ? (
         <p>{estado === "pendiente" ? "No hay propuestas por revisar." : "No hay propuestas aquí."}</p>
       ) : (

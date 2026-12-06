@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { reenviarVerificacion, cerrarSesion, auth } from "../services/firebase";
 import { useAuth } from "../context/useAuth";
 import { destinoSeguro } from "../utils/sesion";
+import { useTitulo } from "../hooks/useTitulo";
 
 const VerificarCorreo = () => {
   const navigate = useNavigate();
@@ -11,6 +12,7 @@ const VerificarCorreo = () => {
   const destino = destinoSeguro(parametros.get("volver"));
   const [enviado, setEnviado] = useState(false);
   const [cargando, setCargando] = useState(false);
+  useTitulo("Verifica tu correo");
 
   // si ya no hay sesion, regresa al login; si ya esta verificado, no hay nada que hacer aqui
   useEffect(() => {

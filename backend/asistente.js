@@ -390,7 +390,7 @@ const preguntarIA = async (mensajes, { json = false, temperatura = 0.2 } = {}) =
     });
     if (!respuesta.ok) {
       const detalle = await respuesta.text().catch(() => '');
-      throw new Error(`La IA respondio ${respuesta.status}: ${detalle.slice(0, 200)}`);
+      throw new Error(`La IA respondió ${respuesta.status}: ${detalle.slice(0, 200)}`);
     }
     const datos = await respuesta.json();
     return datos.choices?.[0]?.message?.content ?? '';
@@ -403,7 +403,7 @@ const preguntarIA = async (mensajes, { json = false, temperatura = 0.2 } = {}) =
 const leerJSON = (texto) => {
   const inicio = texto.indexOf('{');
   const fin = texto.lastIndexOf('}');
-  if (inicio === -1 || fin === -1) throw new Error('La IA no devolvio JSON');
+  if (inicio === -1 || fin === -1) throw new Error('La IA no devolvió JSON');
   return JSON.parse(texto.slice(inicio, fin + 1));
 };
 

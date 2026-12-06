@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import { useEventos } from "../../context/useEventos";
 import { esExpirado } from "../../utils/formato";
+import { useTitulo } from "../../hooks/useTitulo";
 
 export default function AdminInicio() {
   const { eventos } = useEventos();
+  useTitulo("Panel de administración");
 
   const totalEventos = eventos.length;
   const totalGeneros = new Set(eventos.map((e) => e.genero)).size;

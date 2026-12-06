@@ -7,8 +7,10 @@ import { useCuenta } from "../context/useCuenta";
 import { useEventos } from "../context/useEventos";
 import { misPropuestas } from "../services/cuentaService";
 import { cerrarSesion } from "../services/firebase";
-import { esExpirado } from "../utils/formato";
+import { esExpirado, fechaLarga } from "../utils/formato";
 import BotonFavorito from "../components/cuenta/BotonFavorito";
+import { EsqueletoLista } from "../components/comun/Esqueletos";
+import { useTitulo } from "../hooks/useTitulo";
 
 const TEXTO_ESTADO = { pendiente: "En revisión", aprobada: "Publicada", rechazada: "No publicada" };
 
@@ -18,6 +20,7 @@ export default function MiCuenta() {
   const { eventos } = useEventos();
   const { favoritos, recordatorios, seguidos, alternarRecordatorio, alternarSeguido } = useCuenta();
   const [propuestas, setPropuestas] = useState<Propuesta[] | null>(null);
+  useTitulo("Mi cuenta");
 
   useEffect(() => {
     misPropuestas()
@@ -39,7 +42,7 @@ export default function MiCuenta() {
       <div className="cuenta-item-texto">
         <Link to={`/evento/${evento.id}`}>{evento.nombre}</Link>
         <small>
-          {evento.artista} · {evento.fecha}
+          {evento.artista} · {fechaLarga(evento.fecha)}
           {evento.hora && `, ${evento.hora}`} · {evento.lugar}
           {esExpirado(evento.fecha) && " · Ya pasó"}
         </small>
@@ -122,7 +125,7 @@ export default function MiCuenta() {
           Mis propuestas <small><Link to="/proponer">+ Proponer un evento</Link></small>
         </h2>
         {propuestas === null ? (
-          <p className="cuenta-vacio">Cargando...</p>
+          <EsqueletoLista filas={2} />
         ) : propuestas.length === 0 ? (
           <p className="cuenta-vacio">¿Sabes de un evento que no está? Propónlo y lo revisamos.</p>
         ) : (
@@ -136,7 +139,7 @@ export default function MiCuenta() {
                     <strong>{p.nombre}</strong>
                   )}
                   <small>
-                    {p.artista} · {p.fecha} · {p.lugar}
+                    {p.artista} · {fechaLarga(p.fecha)} · {p.lugar}
                     {p.estado === "rechazada" && p.motivo && ` · Motivo: ${p.motivo}`}
                   </small>
                 </div>

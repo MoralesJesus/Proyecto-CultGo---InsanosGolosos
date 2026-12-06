@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
+import CargandoPagina from "../comun/CargandoPagina";
 import { enlaceLogin } from "../../utils/sesion";
 
 export default function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -8,7 +9,7 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation();
   const aqui = pathname + search;
 
-  if (loading) return <p>Cargando...</p>;
+  if (loading) return <CargandoPagina />;
   // al terminar de iniciar sesion regresa a esta misma pagina
   if (!user) return <Navigate to={enlaceLogin(aqui)} replace />;
 

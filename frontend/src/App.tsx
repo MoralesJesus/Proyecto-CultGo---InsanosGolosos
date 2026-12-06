@@ -13,6 +13,11 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import MiCuenta from './pages/MiCuenta';
 import ProponerEvento from './pages/ProponerEvento';
 import AdminPropuestas from './pages/admin/AdminPropuestas';
+import NoEncontrado from './pages/NoEncontrado';
+import Acerca from './pages/Acerca';
+import Privacidad from './pages/Privacidad';
+import SaltarAlContenido from './components/comun/SaltarAlContenido';
+import ScrollAlCambiar from './components/comun/ScrollAlCambiar';
 import AdminLayout from './components/layout/AdminLayout';
 import AdminInicio from './pages/admin/AdminInicio';
 import AdminEventos from './pages/admin/AdminEventos';
@@ -21,6 +26,8 @@ import AdminEventoForm from './pages/admin/AdminEventoForm';
 function App() {
   return (
     <BrowserRouter>
+      <ScrollAlCambiar />
+      <SaltarAlContenido />
       <AvisoCuentaProvider>
       <CuentaProvider>
       <Routes>
@@ -45,6 +52,8 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/acerca" element={<Acerca />} />
+        <Route path="/privacidad" element={<Privacidad />} />
         <Route path="/login" element={<Login />} />
         <Route path="/verificar-correo" element={<VerificarCorreo />} />
         <Route
@@ -61,6 +70,7 @@ function App() {
           <Route path="eventos/:id/editar" element={<AdminEventoForm />} />
           <Route path="propuestas" element={<AdminPropuestas />} />
         </Route>
+        <Route path="*" element={<NoEncontrado />} />
       </Routes>
       </CuentaProvider>
       </AvisoCuentaProvider>

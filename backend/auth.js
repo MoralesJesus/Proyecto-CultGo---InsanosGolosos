@@ -43,10 +43,10 @@ const aUsuario = (datos) => ({
 const requiereUsuario = async (req, res, next) => {
   const { datos, error } = await leerToken(req);
   if (error === 'sin-token') return res.status(401).json({ error: 'Inicia sesión o regístrate para usar esta función' });
-  if (error) return res.status(401).json({ error: 'Sesion invalida o expirada' });
+  if (error) return res.status(401).json({ error: 'Tu sesión expiró. Vuelve a iniciar sesión.' });
 
   const usuario = aUsuario(datos);
-  if (!usuario.correo) return res.status(403).json({ error: 'Tu cuenta no tiene correo' });
+  if (!usuario.correo) return res.status(403).json({ error: 'Tu cuenta no tiene un correo asociado' });
   if (!usuario.verificado) return res.status(403).json({ error: 'Verifica tu correo para usar esta función' });
 
   req.usuario = usuario;
@@ -62,8 +62,8 @@ const usuarioOpcional = async (req, res, next) => {
 
 const requiereAdmin = async (req, res, next) => {
   const { datos, error } = await leerToken(req);
-  if (error === 'sin-token') return res.status(401).json({ error: 'Se requiere iniciar sesion' });
-  if (error) return res.status(401).json({ error: 'Sesion invalida o expirada' });
+  if (error === 'sin-token') return res.status(401).json({ error: 'Inicia sesión para continuar' });
+  if (error) return res.status(401).json({ error: 'Tu sesión expiró. Vuelve a iniciar sesión.' });
 
   const usuario = aUsuario(datos);
   if (!esAdmin(usuario.correo)) {

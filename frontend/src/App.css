@@ -621,15 +621,89 @@ button:disabled {
 
 /* pie de pagina */
 .pie-pagina {
-  margin-top: var(--e-8);
-  padding: var(--e-5) 0 var(--e-6);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--e-2);
+  width: 100%;
+  max-width: 1180px;
+  margin: var(--e-8) auto 0;
+  padding: var(--e-6) var(--e-5) var(--e-6);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: var(--e-4) var(--e-6);
   font-size: 14px;
   color: var(--texto-tenue);
   border-top: 1px solid var(--borde);
+}
+
+.pie-logo {
+  font-family: var(--fuente-titulo);
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.pie-logo span {
+  color: var(--cempasuchil);
+}
+
+.pie-marca p {
+  margin-top: var(--e-1);
+  color: var(--texto-suave);
+}
+
+.pie-enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2) var(--e-5);
+}
+
+.pie-enlaces a {
+  color: var(--texto-suave);
+  text-decoration: none;
+}
+
+.pie-enlaces a:hover {
+  color: var(--cempasuchil-claro);
+  text-decoration: underline;
+}
+
+.pie-legal {
+  grid-column: 1 / -1;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .pie-pagina {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* paginas de texto (acerca, privacidad) */
+.pagina-texto main {
+  max-width: 68ch;
+  color: var(--texto-suave);
+  line-height: 1.65;
+}
+
+.pagina-texto h2 {
+  margin: var(--e-6) 0 var(--e-2);
+  font-size: 22px;
+  color: var(--texto);
+  scroll-margin-top: var(--e-5);
+}
+
+.pagina-texto p,
+.pagina-texto ul {
+  margin: 0 0 var(--e-3);
+}
+
+.pagina-texto li {
+  margin-bottom: var(--e-2);
+}
+
+.pagina-texto .pie-pagina {
+  padding-left: 0;
+  padding-right: 0;
 }
 
 /* ---- detalle del evento ---- */

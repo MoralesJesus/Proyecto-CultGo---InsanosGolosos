@@ -25,8 +25,9 @@ export function EventosProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const agregar = async (datos: Omit<Evento, "id">) => {
-    await crearEvento(datos);
+    const creado = await crearEvento(datos);
     setEventos(await obtenerEventos());
+    return creado;
   };
 
   const editar = async (evento: Evento) => {

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Buscador from '../components/buscador/Buscador';
 import FiltroFecha from '../components/filtros/FiltroFecha';
 import { useEventos } from '../context/useEventos';
@@ -7,6 +7,7 @@ import { calcularDistancia } from '../utils/distancia';
 import { useAuth } from '../context/useAuth';
 import { cerrarSesion } from '../services/firebase';
 import { esAdmin } from '../config/admins';
+import { enlaceLogin } from '../utils/sesion';
 import Footer from '../components/layout/Footer';
 import Asistente from '../components/asistente/Asistente';
 import { fechaHora, ordenarAgenda } from '../utils/agenda';
@@ -16,6 +17,8 @@ import { enlaceRuta } from '../utils/mapas';
 import { fondoImagen } from '../utils/imagenes';
 import CuentaRegresiva from '../components/inicio/CuentaRegresiva';
 import TarjetaCartel from '../components/inicio/TarjetaCartel';
+import BotonFavorito from '../components/cuenta/BotonFavorito';
+import { useRequiereCuenta } from '../context/useRequiereCuenta';
 import FotoEvento from '../components/eventos/FotoEvento';
 import MapaCercanos from '../components/inicio/MapaCercanos';
 import Loteria from '../components/inicio/Loteria';
@@ -29,6 +32,8 @@ const convertirFecha = (fecha: string) => {
 
 const Home = () => {
   const { user } = useAuth();
+  const pedirCuenta = useRequiereCuenta();
+  const navigate = useNavigate();
   const { eventos, cargando, error } = useEventos();
 
   // lista de generos disponibles, sacada de los eventos (sin repetidos)
@@ -140,6 +145,7 @@ const Home = () => {
           {evento.lugar}
           {km !== undefined && grupo !== 'terminado' && <small>a {km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`}</small>}
         </span>
+        <BotonFavorito evento={evento} className="fila-favorito" />
         <span className="fila-ver">Ver →</span>
       </Link>
     );
@@ -164,11 +170,23 @@ const Home = () => {
             <a href="#eventos">Explorar</a>
             <a href="#semana">Esta semana</a>
             <a href="#mapa">Mapa</a>
+            <a
+              href="/proponer"
+              onClick={(e) => {
+                e.preventDefault();
+                if (pedirCuenta('proponer un evento')) navigate('/proponer');
+              }}
+            >
+              Proponer evento
+            </a>
           </div>
           <div className="inicio-sesion">
             {user ? (
               <>
                 <span className="saludo">Hola, {user.displayName || user.email}</span>
+                <Link to="/mi-cuenta" className="boton-contorno">
+                  Mi cuenta
+                </Link>
                 {/* solo los correos de config/admins.ts ven este boton */}
                 {esAdmin(user.email) && (
                   <Link to="/admin" className="boton-contorno boton-admin-nav">
@@ -180,9 +198,14 @@ const Home = () => {
                 </button>
               </>
             ) : (
-              <Link to="/login" className="boton-contorno">
-                Iniciar sesión
-              </Link>
+              <>
+                <Link to={enlaceLogin()} className="boton-contorno">
+                  Iniciar sesión
+                </Link>
+                <Link to={enlaceLogin(undefined, true)} className="boton-contorno boton-registro-nav">
+                  Registrarse
+                </Link>
+              </>
             )}
           </div>
         </nav>

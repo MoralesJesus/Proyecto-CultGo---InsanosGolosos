@@ -1,0 +1,566 @@
+/* funciones con cuenta: favoritos, recordatorios, seguir, reseñas, propuestas y "Mi cuenta" */
+
+/* ---------- aviso flotante ("Guardado en tus favoritos") ---------- */
+
+.aviso-flotante {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 90;
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
+  font-weight: 600;
+  color: #14131f;
+  background-color: var(--cantera);
+  border-radius: 999px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  transform: translateX(-50%);
+  animation: avisoFlotante var(--normal) var(--salida) both;
+}
+
+.aviso-flotante.error {
+  color: #fff;
+  background-color: var(--grana);
+}
+
+@keyframes avisoFlotante {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+}
+
+/* ---------- corazon de favoritos ---------- */
+
+.boton-favorito {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: #fff;
+  background-color: rgba(18, 19, 42, 0.55);
+  border: 1px solid rgba(236, 233, 245, 0.25);
+  border-radius: 50%;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: transform var(--rapido), background-color var(--rapido), color var(--rapido);
+}
+
+.boton-favorito svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.boton-favorito:hover {
+  transform: scale(1.08);
+}
+
+.boton-favorito.activo {
+  color: var(--grana);
+  background-color: #fff;
+  border-color: #fff;
+}
+
+.boton-favorito.activo svg {
+  fill: currentColor;
+  animation: latido 0.35s var(--salida);
+}
+
+@keyframes latido {
+  50% { transform: scale(1.3); }
+}
+
+.cartel-favorito {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+}
+
+.fila-favorito {
+  flex-shrink: 0;
+}
+
+/* ---------- botones del detalle del evento ---------- */
+
+.acciones-evento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+  margin: var(--e-5) 0;
+}
+
+.accion-evento {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: 40px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texto);
+  background: transparent;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color var(--rapido), background-color var(--rapido), color var(--rapido);
+}
+
+.accion-evento:hover:not(:disabled) {
+  border-color: var(--cempasuchil);
+}
+
+.accion-evento.activa {
+  color: #14131f;
+  background-color: var(--cempasuchil);
+  border-color: var(--cempasuchil);
+}
+
+.accion-evento:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ---------- reseñas ---------- */
+
+.resenas {
+  margin-top: var(--e-6);
+  padding: var(--e-5);
+  background-color: var(--anil-800);
+  border-radius: var(--radio-m);
+}
+
+.resenas-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  margin-bottom: var(--e-4);
+}
+
+.resenas h2 {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: 30px;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.resenas-resumen {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+}
+
+.estrellas {
+  color: var(--cempasuchil);
+  letter-spacing: 2px;
+}
+
+.estrellas-vacias {
+  color: rgba(236, 233, 245, 0.2);
+}
+
+.resenas-vacio {
+  margin: 0;
+  color: var(--texto-tenue);
+}
+
+.resenas-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resena {
+  padding: var(--e-4) 0;
+  border-top: 1px solid var(--borde);
+}
+
+.resena-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--e-3);
+}
+
+.resena-cabeza strong {
+  color: #fff;
+}
+
+.resena-cabeza small {
+  color: var(--texto-tenue);
+}
+
+.resena p {
+  margin: var(--e-2) 0 0;
+  color: var(--texto-suave);
+  white-space: pre-line;
+}
+
+.resena-foto {
+  display: block;
+  max-width: min(320px, 100%);
+  max-height: 240px;
+  margin-top: var(--e-3);
+  object-fit: cover;
+  border-radius: var(--radio-s);
+}
+
+.resena-borrar {
+  margin-top: var(--e-2);
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--texto-tenue);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.resena-borrar:hover {
+  color: var(--grana);
+}
+
+.resena-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  margin-bottom: var(--e-5);
+  padding: var(--e-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+}
+
+.resena-formulario textarea,
+.formulario-cuenta input,
+.formulario-cuenta textarea {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  color: var(--texto);
+  background-color: var(--anil-900);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio-s);
+}
+
+.resena-formulario textarea:focus,
+.formulario-cuenta input:focus,
+.formulario-cuenta textarea:focus {
+  outline: 2px solid var(--cempasuchil);
+  outline-offset: 1px;
+}
+
+.selector-estrellas {
+  display: flex;
+  gap: 4px;
+}
+
+.selector-estrellas button {
+  padding: 0 2px;
+  font-size: 32px;
+  line-height: 1;
+  color: rgba(236, 233, 245, 0.25);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color var(--rapido), transform var(--rapido);
+}
+
+.selector-estrellas button.llena {
+  color: var(--cempasuchil);
+}
+
+.selector-estrellas button:hover {
+  transform: scale(1.15);
+}
+
+.resena-botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--e-2);
+}
+
+/* ---------- paginas de cuenta (Mi cuenta y Proponer evento) ---------- */
+
+.pagina-cuenta {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: var(--e-5) var(--e-5) var(--e-8);
+}
+
+.pagina-cuenta h1 {
+  margin: var(--e-4) 0 var(--e-2);
+  font-family: var(--fuente-titulo);
+  font-size: clamp(40px, 7vw, 64px);
+  line-height: 1;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.pagina-cuenta > p {
+  margin: 0 0 var(--e-6);
+  color: var(--texto-suave);
+}
+
+.cuenta-seccion {
+  margin-top: var(--e-6);
+}
+
+.cuenta-seccion h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e-3);
+  margin: 0 0 var(--e-4);
+  font-family: var(--fuente-titulo);
+  font-size: 30px;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.cuenta-seccion h2 small {
+  font-family: var(--fuente-texto);
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: none;
+  color: var(--texto-tenue);
+}
+
+.cuenta-vacio {
+  margin: 0;
+  padding: var(--e-4);
+  color: var(--texto-tenue);
+  border: 1px dashed var(--borde-fuerte);
+  border-radius: var(--radio-m);
+}
+
+.cuenta-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cuenta-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-3) var(--e-4);
+  background-color: var(--anil-800);
+  border-radius: var(--radio-m);
+}
+
+.cuenta-item-texto {
+  flex: 1;
+  min-width: 180px;
+}
+
+.cuenta-item-texto a,
+.cuenta-item-texto strong {
+  font-weight: 700;
+  color: #fff;
+  text-decoration: none;
+}
+
+.cuenta-item-texto a:hover {
+  color: var(--cempasuchil);
+}
+
+.cuenta-item-texto small {
+  display: block;
+  color: var(--texto-tenue);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  padding: 6px 8px 6px 14px;
+  color: var(--texto);
+  background-color: var(--anil-700);
+  border-radius: 999px;
+}
+
+.chip small {
+  color: var(--texto-tenue);
+}
+
+.chip button {
+  width: 26px;
+  height: 26px;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--texto-tenue);
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.chip button:hover {
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.estado-propuesta {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border-radius: 999px;
+}
+
+.estado-propuesta.pendiente {
+  color: #14131f;
+  background-color: var(--cempasuchil-claro);
+}
+
+.estado-propuesta.aprobada {
+  color: #14131f;
+  background-color: var(--cantera);
+}
+
+.estado-propuesta.rechazada {
+  color: #fff;
+  background-color: var(--grana);
+}
+
+.formulario-cuenta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e-4);
+  padding: var(--e-5);
+  background-color: var(--anil-800);
+  border-radius: var(--radio-m);
+}
+
+.formulario-cuenta label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.formulario-cuenta .ancho {
+  grid-column: 1 / -1;
+}
+
+.formulario-cuenta .opcional {
+  font-weight: 400;
+  color: var(--texto-tenue);
+}
+
+.formulario-cuenta-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+}
+
+.formulario-cuenta-pie p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.boton-cuenta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 24px;
+  font: inherit;
+  font-weight: 700;
+  color: #14131f;
+  text-decoration: none;
+  background-color: var(--cempasuchil);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.boton-cuenta:hover:not(:disabled) {
+  color: #14131f;
+  background-color: var(--cempasuchil-claro);
+}
+
+.boton-cuenta:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.propuesta-enviada {
+  padding: var(--e-6) var(--e-5);
+  text-align: center;
+  background-color: var(--anil-800);
+  border-radius: var(--radio-m);
+}
+
+.propuesta-enviada h2 {
+  margin: 0 0 var(--e-2);
+  font-family: var(--fuente-titulo);
+  font-size: 34px;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.propuesta-enviada p {
+  margin: 0 0 var(--e-5);
+  color: var(--texto-suave);
+}
+
+.propuesta-enviada .chips {
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .pagina-cuenta {
+    padding: var(--e-3) var(--e-4) var(--e-7);
+  }
+
+  .formulario-cuenta {
+    grid-template-columns: 1fr;
+    padding: var(--e-4);
+  }
+
+  .resenas {
+    padding: var(--e-4);
+  }
+}
+
+/* ---------- panel de admin: propuestas ---------- */
+
+.admin-propuesta-descripcion {
+  max-width: 360px;
+  margin: 6px 0;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.admin-motivo {
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--texto);
+  background-color: var(--anil-900);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio-s);
+}

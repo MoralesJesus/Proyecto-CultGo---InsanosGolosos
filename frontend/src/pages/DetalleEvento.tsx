@@ -3,6 +3,8 @@ import { useEventos } from '../context/useEventos';
 import { partesFecha } from '../utils/formato';
 import { enlaceRuta } from '../utils/mapas';
 import { urlImagen } from '../utils/imagenes';
+import AccionesEvento from '../components/cuenta/AccionesEvento';
+import Resenas from '../components/cuenta/Resenas';
 
 const DetalleEvento = () => {
   // toma el id que viene en la url, ej: /evento/2 -> id = "2"
@@ -70,6 +72,8 @@ const DetalleEvento = () => {
               </div>
             </dl>
 
+            <AccionesEvento evento={evento} />
+
             <p className="detalle-descripcion">{evento.descripcion}</p>
 
             {/* botones de musica: solo aparecen si el evento tiene el link */}
@@ -113,6 +117,8 @@ const DetalleEvento = () => {
           </div>
         </div>
       </article>
+
+      <Resenas evento={evento} />
     </div>
   );
 };

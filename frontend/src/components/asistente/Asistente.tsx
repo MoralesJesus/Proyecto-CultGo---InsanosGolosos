@@ -11,6 +11,9 @@ import type {
 import { partesFecha } from '../../utils/formato';
 import { enlaceRuta } from '../../utils/mapas';
 import Robotito from './Robotito';
+import { useAuth } from '../../context/useAuth';
+import { useRequiereCuenta } from '../../context/useRequiereCuenta';
+import { guardarHistorial, obtenerHistorial } from '../../services/cuentaService';
 import '../../styles/asistente.css';
 
 interface Mensaje {
@@ -123,6 +126,49 @@ const Asistente = ({ onVerEnPagina }: Props) => {
   const [feliz, setFeliz] = useState(false);
   // el globito "¿Te ayudo?" se muestra siempre que el chat este cerrado
   const [globo, setGlobo] = useState(false);
+
+  // ---------- historial en la cuenta ----------
+  // con sesion verificada la conversacion se guarda en el servidor (se ve en cualquier
+  // dispositivo); sin cuenta solo vive en esta pestaña, como antes
+  const { user } = useAuth();
+  const pedirCuenta = useRequiereCuenta();
+  const uidCuenta = user?.emailVerified ? user.uid : null;
+  // uid cuyo historial ya se cargo (antes de cargarlo no se guarda, para no borrarlo)
+  const [historialDe, setHistorialDe] = useState<string | null>(null);
+
+  // al cerrar sesion o cambiar de cuenta, la conversacion anterior no se queda en pantalla
+  const [uidVisto, setUidVisto] = useState(uidCuenta);
+  if (uidVisto !== uidCuenta) {
+    setUidVisto(uidCuenta);
+    if (uidVisto) setMensajes([SALUDO]);
+  }
+
+  useEffect(() => {
+    if (!uidCuenta) return;
+    let vigente = true;
+    obtenerHistorial<Mensaje>()
+      .then(({ mensajes: guardados }) => {
+        if (!vigente) return;
+        // si la cuenta ya tenia conversacion, se usa esa; si no, se guarda la de esta pestaña
+        if (guardados.length > 1) setMensajes(guardados);
+        setHistorialDe(uidCuenta);
+      })
+      .catch((e) => console.error('No se pudo cargar el historial del asistente:', e));
+    return () => {
+      vigente = false;
+    };
+  }, [uidCuenta]);
+
+  useEffect(() => {
+    if (!uidCuenta || historialDe !== uidCuenta) return;
+    // se espera un momento para no guardar en cada letra de una respuesta larga
+    const t = setTimeout(() => {
+      guardarHistorial(mensajes.filter((m) => !m.error).slice(-MAX_MENSAJES)).catch((e) =>
+        console.error('No se pudo guardar el historial del asistente:', e)
+      );
+    }, 800);
+    return () => clearTimeout(t);
+  }, [mensajes, uidCuenta, historialDe]);
 
   useEffect(() => {
     if (!feliz) return;
@@ -353,6 +399,16 @@ const Asistente = ({ onVerEnPagina }: Props) => {
             )}
             <div ref={finRef} />
           </div>
+
+          {!uidCuenta && mensajes.length > 1 && (
+            <button
+              type="button"
+              className="asistente-guardar-historial"
+              onClick={() => pedirCuenta('guardar tu historial del asistente y verlo en cualquier dispositivo')}
+            >
+              Inicia sesión para guardar esta conversación
+            </button>
+          )}
 
           <form className="asistente-formulario" onSubmit={alEnviar}>
             <input

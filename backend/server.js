@@ -3,14 +3,14 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const pool = require('./db');
-const { requiereAdmin } = require('./auth');
+const { requiereAdmin, requiereUsuario } = require('./auth');
 const { fechaValida, horaValida, fechaABD, horaABD, fechaDeBD, horaDeBD } = require('./fechas');
 
 const app = express();
 app.use(cors());
 
 // fotos subidas desde el panel (va antes de express.json porque acepta archivos mas grandes)
-require('./imagenes')(app, requiereAdmin);
+require('./imagenes')(app, { requiereAdmin, requiereUsuario });
 
 app.use(express.json());
 
@@ -129,6 +129,7 @@ app.post('/api/eventos', requiereAdmin, async (req, res) => {
   try {
     const { rows } = await pool.query(query, campos.map((c) => valorBD(c, datos[c])));
     res.status(201).json(aEvento(rows[0]));
+    cuenta.avisarSeguidores(rows[0].id);
   } catch (error) {
     errorBD(res, 'insertando el evento', error);
   }
@@ -163,9 +164,12 @@ const actualizarEvento = (reemplazar) => async (req, res) => {
     RETURNING *;
   `;
   try {
+    const antes = await pool.query('SELECT fecha::text AS fecha FROM eventos_cultgo WHERE id = $1;', [id]);
     const { rows } = await pool.query(query, [...campos.map((c) => valorBD(c, datos[c])), id]);
     if (!rows.length) return res.status(404).json({ error: 'Evento no encontrado' });
     res.json(aEvento(rows[0]));
+    // si cambio la fecha, los recordatorios se vuelven a mandar con la fecha nueva
+    if (antes.rows[0] && antes.rows[0].fecha !== rows[0].fecha) cuenta.reiniciarRecordatorios(id);
   } catch (error) {
     errorBD(res, 'actualizando el evento', error);
   }
@@ -190,6 +194,10 @@ for (const ruta of ['/api/eventos/:id', '/api/events/:id']) {
   app.patch(ruta, requiereAdmin, actualizarEvento(false));
   app.delete(ruta, requiereAdmin, eliminarEvento);
 }
+
+// ---------- Funciones con cuenta (ver cuenta.js) ----------
+// (las rutas de eventos de arriba usan "cuenta" solo cuando ya corre el servidor)
+const cuenta = require('./cuenta')(app, pool, { aEvento, validarEvento, valorBD });
 
 // ---------- Asistente con IA (ver asistente.js) ----------
 require('./asistente')(app, pool, aEvento);

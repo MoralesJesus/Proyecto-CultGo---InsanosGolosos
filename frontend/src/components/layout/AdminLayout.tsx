@@ -35,6 +35,12 @@ export default function AdminLayout() {
           >
             Eventos
           </NavLink>
+          <NavLink
+            to="/admin/propuestas"
+            className={({ isActive }) => (isActive ? "activo" : "")}
+          >
+            Propuestas
+          </NavLink>
           <Link to="/">Ver sitio</Link>
         </nav>
 

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useEventos } from "../../context/useEventos";
 import { a12Horas, a24Horas, dmaAIso, esExpirado, isoADma } from "../../utils/formato";
-import type { EstadoEvento, Evento } from "../../types";
+import type { EstadoEvento, Evento, Propuesta } from "../../types";
+import { revisarPropuesta } from "../../services/cuentaService";
 import CampoImagen from "../../components/admin/CampoImagen";
 
 const ESTADOS: { valor: EstadoEvento; texto: string }[] = [
@@ -31,7 +32,8 @@ const vacio = {
   estado: "activo" as EstadoEvento,
 };
 
-function Formulario({ evento }: { evento?: Evento }) {
+// "propuesta": evento que mando alguien; el formulario arranca con sus datos y al guardar se marca como aprobada
+function Formulario({ evento, propuesta }: { evento?: Evento; propuesta?: Propuesta }) {
   const navigate = useNavigate();
   const { eventos, agregar, editar } = useEventos();
   const [error, setError] = useState("");
@@ -56,7 +58,22 @@ function Formulario({ evento }: { evento?: Evento }) {
           imagen: evento.imagen ?? "",
           estado: evento.estado ?? "activo",
         }
-      : vacio
+      : propuesta
+        ? {
+            ...vacio,
+            nombre: propuesta.nombre,
+            artista: propuesta.artista,
+            genero: propuesta.genero,
+            fecha: dmaAIso(propuesta.fecha),
+            hora: a24Horas(propuesta.hora),
+            lugar: propuesta.lugar,
+            direccion: propuesta.direccion,
+            descripcion: propuesta.descripcion,
+            enlaceSpotify: propuesta.enlaceSpotify ?? "",
+            enlaceYoutube: propuesta.enlaceYoutube ?? "",
+            imagen: propuesta.imagen ?? "",
+          }
+        : vacio
   );
 
   // al editar un evento cuya fecha ya paso, se avisa (pero se deja guardar)
@@ -124,7 +141,12 @@ function Formulario({ evento }: { evento?: Evento }) {
       if (evento) {
         await editar({ ...nuevo, id: evento.id });
       } else {
-        await agregar(nuevo);
+        const creado = await agregar(nuevo);
+        if (propuesta) {
+          await revisarPropuesta(propuesta.id, { estado: "aprobada", eventoId: creado.id });
+          navigate("/admin/propuestas");
+          return;
+        }
       }
       navigate("/admin/eventos");
     } catch (err) {
@@ -137,8 +159,12 @@ function Formulario({ evento }: { evento?: Evento }) {
     <div>
       <div className="admin-encabezado">
         <div>
-          <h1>{evento ? "Editar evento" : "Nuevo evento"}</h1>
-          <p className="admin-subtitulo">Los campos con * son obligatorios.</p>
+          <h1>{evento ? "Editar evento" : propuesta ? "Publicar propuesta" : "Nuevo evento"}</h1>
+          <p className="admin-subtitulo">
+            {propuesta
+              ? `Propuesta de ${propuesta.autor?.nombre || propuesta.autor?.correo || "alguien"}. Revisa los datos y pon las coordenadas del lugar antes de publicar.`
+              : "Los campos con * son obligatorios."}
+          </p>
         </div>
       </div>
 
@@ -280,6 +306,8 @@ function Formulario({ evento }: { evento?: Evento }) {
 export default function AdminEventoForm() {
   const { id } = useParams();
   const { eventos, cargando } = useEventos();
+  // al venir de "Propuestas" llega la propuesta a publicar
+  const propuesta = (useLocation().state as { propuesta?: Propuesta } | null)?.propuesta;
 
   if (cargando) return <p>Cargando...</p>;
 
@@ -299,5 +327,5 @@ export default function AdminEventoForm() {
     return <Formulario key={evento.id} evento={evento} />;
   }
 
-  return <Formulario />;
+  return <Formulario key={propuesta?.id ?? "nuevo"} propuesta={propuesta} />;
 }

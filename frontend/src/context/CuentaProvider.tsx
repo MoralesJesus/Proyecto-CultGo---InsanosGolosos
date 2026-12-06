@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import type { Evento, Seguido, TipoSeguido } from "../types";
+import { CuentaContext } from "./cuentaContexto";
+import { useAuth } from "./useAuth";
+import { useRequiereCuenta } from "./useRequiereCuenta";
+import { obtenerCuenta, ponerFavorito, ponerRecordatorio, ponerSeguido } from "../services/cuentaService";
+import { normalizar } from "../utils/texto";
+
+// carga y guarda los favoritos, recordatorios y seguidos de la persona con sesion.
+// Los cambios se ven al instante y se deshacen si el servidor falla.
+export function CuentaProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const pedirCuenta = useRequiereCuenta();
+  const verificado = !!user?.emailVerified;
+  const uid = user?.uid;
+
+  // uid cuyos datos ya se cargaron; sin sesion (o con otra cuenta) las listas se ven vacias
+  const [cargadoDe, setCargadoDe] = useState<string | null>(null);
+  const [favoritosGuardados, setFavoritos] = useState<number[]>([]);
+  const [recordatoriosGuardados, setRecordatorios] = useState<number[]>([]);
+  const [seguidosGuardados, setSeguidos] = useState<Seguido[]>([]);
+  const lista = verificado && !!uid && cargadoDe === uid;
+  const favoritos = lista ? favoritosGuardados : [];
+  const recordatorios = lista ? recordatoriosGuardados : [];
+  const seguidos = lista ? seguidosGuardados : [];
+  const [aviso, setAviso] = useState<{ texto: string; error?: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!verificado || !uid) return;
+    let vigente = true;
+    obtenerCuenta()
+      .then((datos) => {
+        if (!vigente) return;
+        setFavoritos(datos.favoritos);
+        setRecordatorios(datos.recordatorios);
+        setSeguidos(datos.seguidos);
+        setCargadoDe(uid);
+      })
+      .catch((e) => console.error("No se pudo cargar la cuenta:", e));
+    return () => {
+      vigente = false;
+    };
+  }, [verificado, uid]);
+
+  // el aviso de abajo ("Guardado en favoritos") se quita solo
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(null), 3200);
+    return () => clearTimeout(t);
+  }, [aviso]);
+
+  // cambia la lista en pantalla, llama al servidor y, si falla, la regresa como estaba
+  const cambiar = useCallback(
+    async <T,>(
+      poner: (fn: (actual: T[]) => T[]) => void,
+      quitarOAgregar: (actual: T[]) => T[],
+      deshacer: (actual: T[]) => T[],
+      llamada: () => Promise<void>,
+      textoOk: string
+    ) => {
+      poner(quitarOAgregar);
+      try {
+        await llamada();
+        setAviso({ texto: textoOk });
+      } catch (e) {
+        poner(deshacer);
+        setAviso({ texto: e instanceof Error ? e.message : "No se pudo guardar. Intenta de nuevo.", error: true });
+      }
+    },
+    []
+  );
+
+  const esFavorito = (id: number) => favoritos.includes(id);
+  const tieneRecordatorio = (id: number) => recordatorios.includes(id);
+  const sigue = (tipo: TipoSeguido, nombre: string) =>
+    seguidos.some((s) => s.tipo === tipo && normalizar(s.nombre) === normalizar(nombre));
+
+  const alternarFavorito = (evento: Evento) => {
+    if (!pedirCuenta("guardar eventos en favoritos")) return;
+    const activo = !esFavorito(evento.id);
+    const agregar = (l: number[]) => [evento.id, ...l.filter((x) => x !== evento.id)];
+    const quitar = (l: number[]) => l.filter((x) => x !== evento.id);
+    cambiar(setFavoritos, activo ? agregar : quitar, activo ? quitar : agregar,
+      () => ponerFavorito(evento.id, activo),
+      activo ? "Guardado en tus favoritos" : "Quitado de tus favoritos");
+  };
+
+  const alternarRecordatorio = (evento: Evento) => {
+    if (!pedirCuenta("recibir un recordatorio por correo")) return;
+    const activo = !tieneRecordatorio(evento.id);
+    const agregar = (l: number[]) => [evento.id, ...l.filter((x) => x !== evento.id)];
+    const quitar = (l: number[]) => l.filter((x) => x !== evento.id);
+    cambiar(setRecordatorios, activo ? agregar : quitar, activo ? quitar : agregar,
+      () => ponerRecordatorio(evento.id, activo),
+      activo ? "Te mandaremos un correo un día antes" : "Recordatorio quitado");
+  };
+
+  const alternarSeguido = (tipo: TipoSeguido, nombre: string) => {
+    if (!pedirCuenta(tipo === "artista" ? "seguir a este artista" : "seguir este lugar")) return;
+    const activo = !sigue(tipo, nombre);
+    const mismo = (s: Seguido) => s.tipo === tipo && normalizar(s.nombre) === normalizar(nombre);
+    const agregar = (l: Seguido[]) => [{ tipo, nombre }, ...l.filter((s) => !mismo(s))];
+    const quitar = (l: Seguido[]) => l.filter((s) => !mismo(s));
+    cambiar(setSeguidos, activo ? agregar : quitar, activo ? quitar : agregar,
+      () => ponerSeguido({ tipo, nombre }, activo),
+      activo ? `Te avisaremos cuando ${nombre} tenga eventos nuevos` : `Dejaste de seguir a ${nombre}`);
+  };
+
+  return (
+    <CuentaContext.Provider
+      value={{
+        lista,
+        favoritos,
+        recordatorios,
+        seguidos,
+        esFavorito,
+        tieneRecordatorio,
+        sigue,
+        alternarFavorito,
+        alternarRecordatorio,
+        alternarSeguido,
+      }}
+    >
+      {children}
+      {aviso && (
+        <div className={`aviso-flotante${aviso.error ? " error" : ""}`} role="status">
+          {aviso.texto}
+        </div>
+      )}
+    </CuentaContext.Provider>
+  );
+}

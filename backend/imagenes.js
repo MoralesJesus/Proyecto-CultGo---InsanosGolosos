@@ -25,9 +25,24 @@ const TIPOS = {
   'image/webp': { ext: 'webp', esValido: (b) => b.subarray(0, 4).toString('ascii') === 'RIFF' && b.subarray(8, 12).toString('ascii') === 'WEBP' },
 };
 
-// se registra desde server.js ANTES de express.json(), porque esta ruta
-// necesita aceptar un cuerpo mas grande que las demas
-module.exports = (app, requiereAdmin) => {
+// fotos que puede subir cada persona (reseñas y propuestas) por dia; los admins no tienen limite
+const LIMITE_DIARIO_USUARIO = 20;
+const subidasPorUsuario = new Map(); // uid -> [tiempos]
+
+const excedioLimite = (uid) => {
+  const ahora = Date.now();
+  const recientes = (subidasPorUsuario.get(uid) ?? []).filter((t) => ahora - t < 24 * 60 * 60 * 1000);
+  if (recientes.length >= LIMITE_DIARIO_USUARIO) return true;
+  recientes.push(ahora);
+  subidasPorUsuario.set(uid, recientes);
+  return false;
+};
+
+// se registra desde server.js ANTES de express.json(), porque estas rutas
+// necesitan aceptar un cuerpo mas grande que las demas
+//   POST /api/imagenes          -> admins (fotos de eventos)
+//   POST /api/imagenes/usuario  -> cualquier cuenta verificada (reseñas y propuestas)
+module.exports = (app, { requiereAdmin, requiereUsuario }) => {
   fs.mkdirSync(CARPETA, { recursive: true });
 
   // las fotos se sirven como archivos normales: http://localhost:3000/uploads/<nombre>
@@ -40,7 +55,7 @@ module.exports = (app, requiereAdmin) => {
     })
   );
 
-  app.post('/api/imagenes', express.json({ limit: '5mb' }), requiereAdmin, async (req, res) => {
+  const guardarImagen = async (req, res) => {
     const datos = String(req.body?.datos ?? '');
     const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(datos);
     if (!m) {
@@ -64,6 +79,15 @@ module.exports = (app, requiereAdmin) => {
       return res.status(500).json({ error: 'No se pudo guardar la imagen' });
     }
     res.status(201).json({ url: `/uploads/${nombre}` });
+  };
+
+  app.post('/api/imagenes', express.json({ limit: '5mb' }), requiereAdmin, guardarImagen);
+
+  app.post('/api/imagenes/usuario', express.json({ limit: '5mb' }), requiereUsuario, (req, res) => {
+    if (excedioLimite(req.usuario.uid)) {
+      return res.status(429).json({ error: `Solo puedes subir ${LIMITE_DIARIO_USUARIO} fotos al día` });
+    }
+    return guardarImagen(req, res);
   });
 
   // un archivo demasiado grande llega aqui antes de la ruta: se responde claro

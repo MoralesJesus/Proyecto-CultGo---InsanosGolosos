@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Evento } from '../../types';
 import FotoEvento from '../eventos/FotoEvento';
+import BotonFavorito from '../cuenta/BotonFavorito';
 
 interface Props {
   evento: Evento;
@@ -28,6 +29,7 @@ const TarjetaCartel = ({ evento, etiqueta, distanciaKm, orden = 0 }: Props) => {
       </span>
       <div className="cartel-sombra" />
       {etiqueta && <span className="cartel-etiqueta">{etiqueta}</span>}
+      <BotonFavorito evento={evento} className="cartel-favorito" />
       <div className="cartel-info">
         <small>
           {evento.genero} · {evento.hora}

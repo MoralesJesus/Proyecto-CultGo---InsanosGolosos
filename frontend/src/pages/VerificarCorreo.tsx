@@ -1,35 +1,38 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { reenviarVerificacion, cerrarSesion, auth } from "../services/firebase";
 import { useAuth } from "../context/useAuth";
+import { destinoSeguro } from "../utils/sesion";
 
 const VerificarCorreo = () => {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
+  const [parametros] = useSearchParams();
+  const destino = destinoSeguro(parametros.get("volver"));
   const [enviado, setEnviado] = useState(false);
   const [cargando, setCargando] = useState(false);
 
-  // si ya no hay sesion, regresa al login
+  // si ya no hay sesion, regresa al login; si ya esta verificado, no hay nada que hacer aqui
   useEffect(() => {
-    if (!loading && !user) {
-      navigate("/login", { replace: true });
-    }
-  }, [user, loading, navigate]);
+    if (loading) return;
+    if (!user) navigate("/login", { replace: true });
+    else if (user.emailVerified) navigate(destino, { replace: true });
+  }, [user, loading, navigate, destino]);
 
   // revisa cada 3 segundos si el usuario ya verifico su correo,
-  // y lo manda a la pagina principal en cuanto lo haga
+  // y lo regresa a donde estaba en cuanto lo haga
   useEffect(() => {
     const intervalo = setInterval(async () => {
       await auth.currentUser?.reload();
       if (auth.currentUser?.emailVerified) {
         clearInterval(intervalo);
         // recarga para que el estado de sesion se actualice con el correo ya verificado
-        window.location.href = "/";
+        window.location.href = destino;
       }
     }, 3000);
 
     return () => clearInterval(intervalo);
-  }, []);
+  }, [destino]);
 
   const handleReenviar = async () => {
     setCargando(true);
@@ -69,9 +72,13 @@ const VerificarCorreo = () => {
           {cargando ? "Enviando..." : enviado ? "Correo reenviado" : "Reenviar correo"}
         </button>
 
+        <Link to={destino} className="login-sin-cuenta">
+          ← Seguir explorando mientras tanto
+        </Link>
+
         <p className="alternar-modo volver-login">
           <button type="button" onClick={handleVolver}>
-            ← Volver al inicio de sesión
+            Usar otra cuenta
           </button>
         </p>
       </div>

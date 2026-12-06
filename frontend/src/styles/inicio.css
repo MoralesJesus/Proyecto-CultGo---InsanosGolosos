@@ -163,6 +163,18 @@
   border-color: rgba(242, 169, 59, 0.5);
 }
 
+/* "Registrarse": el boton relleno, para que destaque junto a "Iniciar sesion" */
+.boton-registro-nav {
+  color: #14131f;
+  background-color: var(--cempasuchil);
+  border-color: var(--cempasuchil);
+}
+
+.boton-registro-nav:hover {
+  background-color: var(--cempasuchil-claro);
+  border-color: var(--cempasuchil-claro);
+}
+
 .hero-contenido {
   position: relative;
   z-index: 1;

@@ -203,10 +203,15 @@ const palabrasDe = (texto) =>
     .split(/[^a-z0-9ñ]+/)
     .filter((p) => p.length >= 4 && !VACIAS.has(p));
 
+// la palabra del mensaje empieza con la del genero ("sones" -> "son", "rockera" -> "rock").
+// Las de 3 letras ("son", "pop") solo cuentan completas o en plural: "sonora" no es "son"
+const empiezaCon = (palabra, parte) =>
+  parte.length <= 3 ? [parte, `${parte}s`, `${parte}es`].includes(palabra) : palabra.startsWith(parte);
+
 // "sones" es palabra del genero "Son istmeño"; "rock" del genero "Rock"
 const esDelGenero = (palabra, genero) =>
   Boolean(genero) &&
-  normalizar(genero).split(/[^a-z0-9ñ]+/).filter((g) => g.length >= 3).some((g) => palabra.startsWith(g) || g.startsWith(palabra));
+  normalizar(genero).split(/[^a-z0-9ñ]+/).filter((g) => g.length >= 3).some((g) => empiezaCon(palabra, g) || g.startsWith(palabra));
 
 // genero de la base mencionado en el mensaje ("sones istmeños" -> "Son istmeño")
 const generoMencionado = (mensaje, generos) => {
@@ -216,7 +221,7 @@ const generoMencionado = (mensaje, generos) => {
     const partes = normalizar(genero).split(/[^a-z0-9ñ]+/).filter((p) => p.length >= 3 && p !== 'del');
     if (!partes.length) continue;
     // cada palabra del genero debe aparecer como inicio de alguna palabra del mensaje
-    const aparece = (parte) => palabras.some((p) => p.startsWith(parte) || (parte.length >= 5 && parte.startsWith(p) && p.length >= 4));
+    const aparece = (parte) => palabras.some((p) => empiezaCon(p, parte) || (parte.length >= 5 && parte.startsWith(p) && p.length >= 4));
     // todas las palabras del genero = coincidencia completa; solo la primera ("banda", "sones") = parcial
     const puntos = partes.every(aparece) ? 10 + partes.length : aparece(partes[0]) ? 1 : 0;
     if (puntos && (!mejor || puntos > mejor.puntos)) mejor = { genero, puntos };

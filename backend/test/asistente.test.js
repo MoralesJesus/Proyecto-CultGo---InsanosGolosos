@@ -54,6 +54,16 @@ test('generoMencionado reconoce plurales y acentos', () => {
   assert.equal(generoMencionado('hola, buenas', generos), null);
 });
 
+test('generoMencionado no confunde palabras que solo empiezan igual que un genero corto', () => {
+  const generos = ['Rock', 'Son istmeño', 'Jazz', 'Banda de viento'];
+  // "sonora" empieza con "son", pero no es el genero "Son istmeño"
+  assert.equal(generoMencionado('el festival guelaguetza sonora', generos), null);
+  assert.equal(generoMencionado('quiero algo sonoro', generos), null);
+  // los plurales si cuentan
+  assert.equal(generoMencionado('hay sones?', generos), 'Son istmeño');
+  assert.equal(generoMencionado('musica rockera', generos), 'Rock');
+});
+
 test('tipoDePregunta distingue precio, lugar, hora y descripción', () => {
   assert.equal(tipoDePregunta('¿Cuánto cuesta la entrada?'), 'precio');
   assert.equal(tipoDePregunta('¿cómo llego?'), 'lugar');

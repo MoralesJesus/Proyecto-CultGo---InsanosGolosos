@@ -1,9 +1,13 @@
-import type { DatosCuenta, DatosPropuesta, Propuesta, Resena, Seguido } from "../types";
+import type { DatosCuenta, DatosPropuesta, MiResena, Propuesta, Resena, Seguido } from "../types";
 import { pedir } from "./api";
 
 // funciones con cuenta (backend/cuenta.js); todas mandan el token de Firebase
 
 export const obtenerCuenta = () => pedir<DatosCuenta>("/api/cuenta");
+
+// foto de perfil ya subida con subirImagenUsuario; null la quita
+export const guardarFotoPerfil = (foto: string | null) =>
+  pedir<{ foto: string | null }>("/api/cuenta/foto", { method: "PUT", body: JSON.stringify({ foto }) });
 
 export const ponerFavorito = (eventoId: number, activo: boolean) =>
   pedir<void>(`/api/cuenta/favoritos/${eventoId}`, { method: activo ? "PUT" : "DELETE" });
@@ -34,6 +38,8 @@ export const obtenerResenas = (eventoId: number) => pedir<Resena[]>(`/api/evento
 
 export const guardarResena = (eventoId: number, datos: { calificacion: number; texto: string; foto?: string }) =>
   pedir<Resena>(`/api/eventos/${eventoId}/resenas`, { method: "POST", body: JSON.stringify(datos) });
+
+export const misResenas = () => pedir<MiResena[]>("/api/cuenta/resenas");
 
 export const borrarResena = (id: number) => pedir<void>(`/api/resenas/${id}`, { method: "DELETE" });
 

@@ -34,6 +34,10 @@ export interface DatosCuenta {
   recordatorios: number[];
   seguidos: Seguido[];
   esAdmin: boolean;
+  // foto de perfil subida por la persona ("/uploads/..."); null = sin foto
+  foto: string | null;
+  // cuando se creo la cuenta (fecha ISO)
+  miembroDesde: string | null;
 }
 
 export interface Resena {
@@ -43,6 +47,8 @@ export interface Resena {
   calificacion: number;
   texto: string;
   foto?: string;
+  // foto de perfil de quien la escribio
+  autorFoto?: string;
   creadoEn: string;
   // true si la escribio la persona que tiene la sesion abierta
   propia: boolean;
@@ -73,3 +79,8 @@ export interface Propuesta {
 }
 
 export type DatosPropuesta = Omit<Propuesta, 'id' | 'estado' | 'motivo' | 'eventoId' | 'creadoEn' | 'autor'>;
+
+// una reseña propia con los datos del evento (pestaña "Reseñas" de Mi cuenta)
+export interface MiResena extends Resena {
+  evento: { nombre: string; fecha: string; lugar: string };
+}

@@ -9,6 +9,11 @@ export interface CuentaContextType {
   favoritos: number[];
   recordatorios: number[];
   seguidos: Seguido[];
+  // foto de perfil subida a CultGo! (null = no tiene; se usa la de Google o la inicial)
+  foto: string | null;
+  miembroDesde: string | null;
+  // sube una foto nueva (archivo) o la quita (null); lanza un error con mensaje claro si falla
+  cambiarFoto: (archivo: File | null) => Promise<void>;
   esFavorito: (eventoId: number) => boolean;
   tieneRecordatorio: (eventoId: number) => boolean;
   sigue: (tipo: TipoSeguido, nombre: string) => boolean;
@@ -22,6 +27,9 @@ export const CuentaContext = createContext<CuentaContextType>({
   favoritos: [],
   recordatorios: [],
   seguidos: [],
+  foto: null,
+  miembroDesde: null,
+  cambiarFoto: async () => {},
   esFavorito: () => false,
   tieneRecordatorio: () => false,
   sigue: () => false,

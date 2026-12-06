@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import type { User } from "firebase/auth";
 import { cerrarSesion } from "../../services/firebase";
 import { esAdmin } from "../../config/admins";
+import { useCuenta } from "../../context/useCuenta";
+import Avatar from "../comun/Avatar";
 
 // boton con la inicial de la persona; al tocarlo se abre un menu con su cuenta.
 // Asi la barra no se llena de botones, sobre todo en el celular.
@@ -10,7 +12,7 @@ export default function MenuUsuario({ user }: { user: User }) {
   const [abierto, setAbierto] = useState(false);
   const cajaRef = useRef<HTMLDivElement>(null);
   const nombre = user.displayName || user.email || "Mi cuenta";
-  const inicial = nombre.charAt(0).toUpperCase();
+  const { foto } = useCuenta();
 
   // se cierra al tocar fuera o con Escape
   useEffect(() => {
@@ -38,7 +40,7 @@ export default function MenuUsuario({ user }: { user: User }) {
         aria-expanded={abierto}
         onClick={() => setAbierto((a) => !a)}
       >
-        <span className="menu-usuario-avatar" aria-hidden="true">{inicial}</span>
+        <Avatar nombre={nombre} foto={foto ?? user.photoURL} className="menu-usuario-avatar" />
         <span className="menu-usuario-nombre">{nombre}</span>
         <span className="menu-usuario-flecha" aria-hidden="true">▾</span>
       </button>

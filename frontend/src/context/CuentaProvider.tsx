@@ -4,7 +4,8 @@ import type { Evento, Seguido, TipoSeguido } from "../types";
 import { CuentaContext } from "./cuentaContexto";
 import { useAuth } from "./useAuth";
 import { useRequiereCuenta } from "./useRequiereCuenta";
-import { obtenerCuenta, ponerFavorito, ponerRecordatorio, ponerSeguido } from "../services/cuentaService";
+import { guardarFotoPerfil, obtenerCuenta, ponerFavorito, ponerRecordatorio, ponerSeguido, subirImagenUsuario } from "../services/cuentaService";
+import { prepararImagen } from "../utils/imagenes";
 import { normalizar } from "../utils/texto";
 
 // carga y guarda los favoritos, recordatorios y seguidos de la persona con sesion.
@@ -20,10 +21,14 @@ export function CuentaProvider({ children }: { children: ReactNode }) {
   const [favoritosGuardados, setFavoritos] = useState<number[]>([]);
   const [recordatoriosGuardados, setRecordatorios] = useState<number[]>([]);
   const [seguidosGuardados, setSeguidos] = useState<Seguido[]>([]);
+  const [fotoGuardada, setFoto] = useState<string | null>(null);
+  const [miembroDesdeGuardado, setMiembroDesde] = useState<string | null>(null);
   const lista = verificado && !!uid && cargadoDe === uid;
   const favoritos = lista ? favoritosGuardados : [];
   const recordatorios = lista ? recordatoriosGuardados : [];
   const seguidos = lista ? seguidosGuardados : [];
+  const foto = lista ? fotoGuardada : null;
+  const miembroDesde = lista ? miembroDesdeGuardado : null;
   const [aviso, setAviso] = useState<{ texto: string; error?: boolean } | null>(null);
 
   useEffect(() => {
@@ -35,6 +40,8 @@ export function CuentaProvider({ children }: { children: ReactNode }) {
         setFavoritos(datos.favoritos);
         setRecordatorios(datos.recordatorios);
         setSeguidos(datos.seguidos);
+        setFoto(datos.foto ?? null);
+        setMiembroDesde(datos.miembroDesde ?? null);
         setCargadoDe(uid);
       })
       .catch((e) => console.error("No se pudo cargar la cuenta:", e));
@@ -70,6 +77,20 @@ export function CuentaProvider({ children }: { children: ReactNode }) {
     },
     []
   );
+
+  const cambiarFoto = async (archivo: File | null) => {
+    if (archivo) {
+      const datos = await prepararImagen(archivo);
+      const { url } = await subirImagenUsuario(datos);
+      await guardarFotoPerfil(url);
+      setFoto(url);
+      setAviso({ texto: "Foto de perfil actualizada" });
+    } else {
+      await guardarFotoPerfil(null);
+      setFoto(null);
+      setAviso({ texto: "Foto de perfil quitada" });
+    }
+  };
 
   const esFavorito = (id: number) => favoritos.includes(id);
   const tieneRecordatorio = (id: number) => recordatorios.includes(id);
@@ -114,6 +135,9 @@ export function CuentaProvider({ children }: { children: ReactNode }) {
         favoritos,
         recordatorios,
         seguidos,
+        foto,
+        miembroDesde,
+        cambiarFoto,
         esFavorito,
         tieneRecordatorio,
         sigue,

@@ -418,6 +418,7 @@ Por ahora, el proyecto se encuentra en etapa de planeación, por lo que todavía
 | `001_estado_y_enlaces.sql` | Estado del evento y enlaces de Spotify/YouTube |
 | `002_fecha_y_hora_reales.sql` | Guarda la fecha y la hora como `DATE` y `TIME` |
 | `003_cuentas_de_usuario.sql` | Usuarios, favoritos, recordatorios, seguidos, propuestas, reseñas e historial del asistente |
+| `004_foto_de_perfil.sql` | Foto de perfil opcional de cada usuario |
 
 ### 2. Backend (Node.js + Express)
 ```bash
@@ -474,6 +475,7 @@ Con una cuenta (Google o correo verificado) se desbloquea:
 - **Reseñas con foto** de los eventos.
 - **Historial del asistente** guardado en la cuenta.
 - **Proponer eventos**: llegan al panel de administración para revisarse.
+- **Foto de perfil** (opcional): se sube desde *Mi cuenta*; si no hay, se usa la de Google o la inicial.
 
 Cuando alguien sin cuenta intenta usar una de estas funciones, aparece el aviso “Inicia sesión o regístrate”.
 

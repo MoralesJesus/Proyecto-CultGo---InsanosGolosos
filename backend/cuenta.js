@@ -11,6 +11,8 @@ const normalizar = (texto) =>
   String(texto ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 
 const MAX_PROPUESTAS_PENDIENTES = 5;
+// solo fotos subidas a este mismo backend
+const FOTO_VALIDA = /^\/uploads\/[\w-]+\.(jpg|png|webp)$/;
 const MAX_MENSAJES_HISTORIAL = 40;
 const MAX_BYTES_HISTORIAL = 200 * 1024;
 
@@ -73,7 +75,8 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
   app.get('/api/cuenta', conCuenta, async (req, res) => {
     const { uid } = req.usuario;
     try {
-      const [favoritos, recordatorios, seguidos] = await Promise.all([
+      const [perfil, favoritos, recordatorios, seguidos] = await Promise.all([
+        pool.query('SELECT foto, creado_en FROM usuarios WHERE uid = $1;', [uid]),
         pool.query('SELECT evento_id FROM favoritos WHERE uid = $1 ORDER BY creado_en DESC;', [uid]),
         pool.query('SELECT evento_id FROM recordatorios WHERE uid = $1 ORDER BY creado_en DESC;', [uid]),
         pool.query('SELECT tipo, nombre FROM seguidos WHERE uid = $1 ORDER BY creado_en DESC;', [uid]),
@@ -83,9 +86,26 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
         recordatorios: recordatorios.rows.map((r) => r.evento_id),
         seguidos: seguidos.rows,
         esAdmin: esAdmin(req.usuario.correo),
+        foto: perfil.rows[0]?.foto ?? null,
+        miembroDesde: perfil.rows[0]?.creado_en ?? null,
       });
     } catch (error) {
       errorBD(res, 'leyendo la cuenta', error);
+    }
+  });
+
+  // foto de perfil: la imagen ya se subio con POST /api/imagenes/usuario; aqui solo se guarda
+  // su direccion. { foto: null } la quita (se vuelve a ver la inicial o la foto de Google)
+  app.put('/api/cuenta/foto', conCuenta, async (req, res) => {
+    const foto = req.body?.foto == null ? null : String(req.body.foto).trim();
+    if (foto !== null && !FOTO_VALIDA.test(foto)) {
+      return res.status(400).json({ error: 'La foto no es válida' });
+    }
+    try {
+      await pool.query('UPDATE usuarios SET foto = $2 WHERE uid = $1;', [req.usuario.uid, foto]);
+      res.json({ foto });
+    } catch (error) {
+      errorBD(res, 'guardando la foto de perfil', error);
     }
   });
 
@@ -423,6 +443,7 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
     calificacion: fila.calificacion,
     texto: fila.texto ?? '',
     foto: fila.foto ?? undefined,
+    autorFoto: fila.autor_foto ?? undefined,
     creadoEn: fila.creado_en,
     propia: !!usuario && usuario.uid === fila.uid,
   });
@@ -433,7 +454,7 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
     if (!id) return res.status(400).json({ error: 'Ese evento no existe' });
     try {
       const { rows } = await pool.query(
-        `SELECT r.*, u.nombre AS autor_nombre FROM resenas r JOIN usuarios u ON u.uid = r.uid
+        `SELECT r.*, u.nombre AS autor_nombre, u.foto AS autor_foto FROM resenas r JOIN usuarios u ON u.uid = r.uid
          WHERE r.evento_id = $1 ORDER BY r.creado_en DESC LIMIT 200;`,
         [id]
       );
@@ -473,6 +494,24 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
       res.status(201).json(aResena({ ...fila, autor_nombre: req.usuario.nombre }, req.usuario));
     } catch (error) {
       errorBD(res, 'guardando la reseña', error);
+    }
+  });
+
+  // mis reseñas, con el nombre y la fecha del evento (para "Mi cuenta")
+  app.get('/api/cuenta/resenas', conCuenta, async (req, res) => {
+    try {
+      const { rows } = await pool.query(
+        `SELECT r.*, e.nombre AS evento_nombre, e.fecha AS evento_fecha, e.lugar AS evento_lugar
+         FROM resenas r JOIN eventos_cultgo e ON e.id = r.evento_id
+         WHERE r.uid = $1 ORDER BY r.creado_en DESC;`,
+        [req.usuario.uid]
+      );
+      res.json(rows.map((f) => ({
+        ...aResena({ ...f, autor_nombre: req.usuario.nombre }, req.usuario),
+        evento: { nombre: f.evento_nombre, fecha: fechaDeBD(f.evento_fecha), lugar: f.evento_lugar },
+      })));
+    } catch (error) {
+      errorBD(res, 'leyendo tus reseñas', error);
     }
   });
 

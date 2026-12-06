@@ -11,6 +11,7 @@ import CampoImagen from "../admin/CampoImagen";
 import { esAdmin } from "../../config/admins";
 import Dialogo from "../comun/Dialogo";
 import { EsqueletoLista } from "../comun/Esqueletos";
+import Avatar from "../comun/Avatar";
 
 const Estrellas = ({ valor }: { valor: number }) => (
   <span className="estrellas" aria-label={`${valor} de 5 estrellas`}>
@@ -25,7 +26,7 @@ const fechaCorta = (iso: string) =>
 // reseñas del evento: todos las leen; para escribir una se necesita cuenta y que el evento ya haya sido
 export default function Resenas({ evento }: { evento: Evento }) {
   const { user } = useAuth();
-  const { lista: hayCuenta } = useCuenta();
+  const { lista: hayCuenta, foto: fotoPropia } = useCuenta();
   const pedirCuenta = useRequiereCuenta();
 
   const [resenas, setResenas] = useState<Resena[]>([]);
@@ -181,6 +182,7 @@ export default function Resenas({ evento }: { evento: Evento }) {
           {resenas.map((r) => (
             <li key={r.id} className="resena">
               <div className="resena-cabeza">
+                <Avatar nombre={r.autor} foto={r.propia ? (fotoPropia ?? user?.photoURL) : r.autorFoto} className="resena-avatar" />
                 <strong>{r.propia ? "Tú" : r.autor}</strong>
                 <Estrellas valor={r.calificacion} />
                 <small>{fechaCorta(r.creadoEn)}</small>

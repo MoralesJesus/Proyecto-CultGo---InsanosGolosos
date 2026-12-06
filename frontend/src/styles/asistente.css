@@ -201,11 +201,46 @@
   border-radius: 14px 14px 4px 14px;
   box-shadow: 0 10px 28px rgba(8, 9, 22, 0.5);
   animation: globoAparece 0.4s var(--salida), globoFlota 3s ease-in-out 0.4s infinite;
-  cursor: pointer;
 }
 
 .asistente-globo:hover {
   background-color: #fff8ea;
+}
+
+/* el texto abre el chat; la x solo quita el globito */
+.asistente-globo-texto {
+  padding: 0 14px 0 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.asistente-globo-cerrar {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--papel);
+  background-color: var(--anil-700, #2a2d5c);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* area de toque mas grande que el circulo (dedo) */
+.asistente-globo-cerrar::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
 }
 
 @keyframes globoFlota {
@@ -649,9 +684,28 @@
     bottom: 16px;
   }
 
+  /* en el celular el chat ocupa toda la pantalla, como una app de mensajes. El alto lo
+     pone Asistente.tsx con el espacio que deja el teclado (--asistente-alto) */
   .asistente-ventana {
-    right: 16px;
-    bottom: 96px;
+    top: var(--asistente-arriba, 0px);
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: 100%;
+    height: var(--asistente-alto, 100dvh);
+    border: none;
+    border-top: 4px solid var(--cempasuchil);
+    border-radius: 0;
+    z-index: 60;
+  }
+
+  /* con el chat abierto se cierra con la x de arriba; el boton redondo estorbaria */
+  .asistente-boton.abierto {
+    display: none;
+  }
+
+  .asistente-formulario {
+    padding-bottom: max(var(--e-3), env(safe-area-inset-bottom));
   }
 
   .asistente-globo {

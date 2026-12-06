@@ -40,8 +40,12 @@ export function EventosProvider({ children }: { children: ReactNode }) {
     setEventos(await obtenerEventos());
   };
 
+  const recargar = async () => {
+    setEventos(await obtenerEventos());
+  };
+
   return (
-    <EventosContext.Provider value={{ eventos, cargando, error, agregar, editar, borrar }}>
+    <EventosContext.Provider value={{ eventos, cargando, error, agregar, editar, borrar, recargar }}>
       {children}
     </EventosContext.Provider>
   );

@@ -6,7 +6,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useEventos } from "../../context/useEventos";
 import { a12Horas, a24Horas, dmaAIso, esExpirado, isoADma } from "../../utils/formato";
 import type { EstadoEvento, Evento, Propuesta } from "../../types";
-import { revisarPropuesta } from "../../services/cuentaService";
+import { publicarPropuesta } from "../../services/cuentaService";
 import CampoImagen from "../../components/admin/CampoImagen";
 
 const ESTADOS: { valor: EstadoEvento; texto: string }[] = [
@@ -37,7 +37,7 @@ const vacio = {
 // "propuesta": evento que mando alguien; el formulario arranca con sus datos y al guardar se marca como aprobada
 function Formulario({ evento, propuesta }: { evento?: Evento; propuesta?: Propuesta }) {
   const navigate = useNavigate();
-  const { eventos, agregar, editar } = useEventos();
+  const { eventos, agregar, editar, recargar } = useEventos();
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
   useTitulo(evento ? `Editar ${evento.nombre}` : propuesta ? "Publicar propuesta" : "Nuevo evento");
@@ -143,13 +143,14 @@ function Formulario({ evento, propuesta }: { evento?: Evento; propuesta?: Propue
     try {
       if (evento) {
         await editar({ ...nuevo, id: evento.id });
+      } else if (propuesta) {
+        // el evento y la aprobacion van juntos: si falla, no se crea nada y se puede reintentar
+        await publicarPropuesta(propuesta.id, nuevo);
+        await recargar();
+        navigate("/admin/propuestas");
+        return;
       } else {
-        const creado = await agregar(nuevo);
-        if (propuesta) {
-          await revisarPropuesta(propuesta.id, { estado: "aprobada", eventoId: creado.id });
-          navigate("/admin/propuestas");
-          return;
-        }
+        await agregar(nuevo);
       }
       navigate("/admin/eventos");
     } catch (err) {

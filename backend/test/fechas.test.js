@@ -1,7 +1,7 @@
 // Pruebas de la conversion de fechas y horas entre la API ("20/10/2026", "8:00 PM") y PostgreSQL.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { fechaValida, horaValida, fechaABD, horaABD, fechaDeBD, horaDeBD } = require('../fechas');
+const { fechaValida, horaValida, fechaABD, horaABD, fechaDeBD, horaDeBD, hoyISO } = require('../fechas');
 
 test('fechaValida acepta fechas reales y rechaza las que no existen', () => {
   assert.equal(fechaValida('20/10/2026'), true);
@@ -40,4 +40,11 @@ test('horaABD pasa a 24 horas y horaDeBD regresa al formato del panel', () => {
   assert.equal(horaDeBD('00:30:00'), '12:30 AM');
   assert.equal(horaDeBD('12:15:00'), '12:15 PM');
   assert.equal(horaDeBD(null), '');
+});
+
+test('hoyISO usa la hora de Oaxaca aunque el servidor este en UTC', () => {
+  // 20 de octubre, 11:30 PM en Oaxaca = 21 de octubre 05:30 en UTC
+  assert.equal(hoyISO(new Date('2026-10-21T05:30:00Z')), '2026-10-20');
+  // 21 de octubre, 12:30 AM en Oaxaca
+  assert.equal(hoyISO(new Date('2026-10-21T06:30:00Z')), '2026-10-21');
 });

@@ -419,6 +419,9 @@ Por ahora, el proyecto se encuentra en etapa de planeación, por lo que todavía
 | `002_fecha_y_hora_reales.sql` | Guarda la fecha y la hora como `DATE` y `TIME` |
 | `003_cuentas_de_usuario.sql` | Usuarios, favoritos, recordatorios, seguidos, propuestas, reseñas e historial del asistente |
 | `004_foto_de_perfil.sql` | Foto de perfil opcional de cada usuario |
+| `005_imagenes_y_creado_en.sql` | Quién subió cada foto (y el límite diario) y cuándo se publicó cada evento |
+
+> **Antes de migrar una base con datos, saca un respaldo** (`pg_dump -U postgres cultgo > respaldo.sql`). La migración 002 convierte la fecha y la hora de texto a `DATE`/`TIME` y ese cambio no se deshace solo.
 
 ### 2. Backend (Node.js + Express)
 ```bash

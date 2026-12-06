@@ -25,24 +25,16 @@ const TIPOS = {
   'image/webp': { ext: 'webp', esValido: (b) => b.subarray(0, 4).toString('ascii') === 'RIFF' && b.subarray(8, 12).toString('ascii') === 'WEBP' },
 };
 
-// fotos que puede subir cada persona (reseñas y propuestas) por dia; los admins no tienen limite
+// fotos que puede subir cada persona (perfil, reseñas y propuestas) por dia; los admins no tienen
+// limite. Se cuentan en la tabla "imagenes", asi solo cuentan las que se guardaron bien.
 const LIMITE_DIARIO_USUARIO = 20;
-const subidasPorUsuario = new Map(); // uid -> [tiempos]
-
-const excedioLimite = (uid) => {
-  const ahora = Date.now();
-  const recientes = (subidasPorUsuario.get(uid) ?? []).filter((t) => ahora - t < 24 * 60 * 60 * 1000);
-  if (recientes.length >= LIMITE_DIARIO_USUARIO) return true;
-  recientes.push(ahora);
-  subidasPorUsuario.set(uid, recientes);
-  return false;
-};
 
 // se registra desde server.js ANTES de express.json(), porque estas rutas
 // necesitan aceptar un cuerpo mas grande que las demas
 //   POST /api/imagenes          -> admins (fotos de eventos)
-//   POST /api/imagenes/usuario  -> cualquier cuenta verificada (reseñas y propuestas)
-module.exports = (app, { requiereAdmin, requiereUsuario }) => {
+//   POST /api/imagenes/usuario  -> cualquier cuenta verificada (perfil, reseñas y propuestas)
+// Cada foto guardada se anota en la tabla "imagenes" con quien la subio (ver cuenta.js).
+module.exports = (app, pool, { requiereAdmin, requiereUsuario }) => {
   fs.mkdirSync(CARPETA, { recursive: true });
 
   // las fotos se sirven como archivos normales: http://localhost:3000/uploads/<nombre>
@@ -72,20 +64,32 @@ module.exports = (app, { requiereAdmin, requiereUsuario }) => {
     }
 
     const nombre = `${crypto.randomUUID()}.${tipo.ext}`;
+    const url = `/uploads/${nombre}`;
     try {
       await fs.promises.writeFile(path.join(CARPETA, nombre), bytes);
+      await pool.query('INSERT INTO imagenes (archivo, uid) VALUES ($1, $2);', [url, req.usuario.uid]);
     } catch (error) {
       console.error('Error guardando la imagen:', error);
+      fs.promises.unlink(path.join(CARPETA, nombre)).catch(() => {});
       return res.status(500).json({ error: 'No se pudo guardar la imagen' });
     }
-    res.status(201).json({ url: `/uploads/${nombre}` });
+    res.status(201).json({ url });
   };
 
   app.post('/api/imagenes', express.json({ limit: '5mb' }), requiereAdmin, guardarImagen);
 
-  app.post('/api/imagenes/usuario', express.json({ limit: '5mb' }), requiereUsuario, (req, res) => {
-    if (excedioLimite(req.usuario.uid)) {
-      return res.status(429).json({ error: `Solo puedes subir ${LIMITE_DIARIO_USUARIO} fotos al día` });
+  app.post('/api/imagenes/usuario', express.json({ limit: '5mb' }), requiereUsuario, async (req, res) => {
+    try {
+      const { rows: [{ hoy }] } = await pool.query(
+        "SELECT COUNT(*)::int AS hoy FROM imagenes WHERE uid = $1 AND creado_en > NOW() - INTERVAL '1 day';",
+        [req.usuario.uid]
+      );
+      if (hoy >= LIMITE_DIARIO_USUARIO) {
+        return res.status(429).json({ error: `Solo puedes subir ${LIMITE_DIARIO_USUARIO} fotos al día` });
+      }
+    } catch (error) {
+      console.error('Error revisando el limite de fotos:', error);
+      return res.status(500).json({ error: 'No se pudo guardar la imagen' });
     }
     return guardarImagen(req, res);
   });

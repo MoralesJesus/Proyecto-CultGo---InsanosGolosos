@@ -4,7 +4,7 @@
 // Se registra desde server.js:  require('./cuenta')(app, pool, { ... });
 const { requiereUsuario, requiereAdmin, usuarioOpcional, esAdmin } = require('./auth');
 const { enviarCorreo, escapar, enlaceEvento, SITIO_URL } = require('./correo');
-const { fechaDeBD, horaDeBD } = require('./fechas');
+const { fechaDeBD, horaDeBD, fechaABD, hoyISO, HOY_SQL } = require('./fechas');
 
 // "Los Alebrijes Eléctricos " -> "los alebrijes electricos" (para comparar nombres)
 const normalizar = (texto) =>
@@ -16,7 +16,7 @@ const FOTO_VALIDA = /^\/uploads\/[\w-]+\.(jpg|png|webp)$/;
 const MAX_MENSAJES_HISTORIAL = 40;
 const MAX_BYTES_HISTORIAL = 200 * 1024;
 
-module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
+module.exports = (app, pool, { validarEvento, valorBD, prepararNuevoEvento }) => {
   // ---------- utilidades ----------
 
   // guarda (o actualiza) a la persona la primera vez que usa algo con cuenta
@@ -51,6 +51,15 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
     return Number.isInteger(n) && n > 0 ? n : null;
   };
 
+  // la foto la subio esta misma persona (tabla "imagenes", ver imagenes.js); asi nadie puede
+  // usar la foto que subio otra persona. "actual" es la foto que ya tenia guardada (fotos
+  // subidas antes de que existiera la tabla), que se acepta aunque no este registrada.
+  const fotoPropia = async (foto, uid, actual) => {
+    if (!foto || foto === actual) return true;
+    const { rowCount } = await pool.query('SELECT 1 FROM imagenes WHERE archivo = $1 AND uid = $2;', [foto, uid]);
+    return rowCount > 0;
+  };
+
   // regresa el evento o responde 404
   const buscarEvento = async (res, id) => {
     if (!id) {
@@ -58,7 +67,7 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
       return null;
     }
     const { rows } = await pool.query(
-      `SELECT *, (fecha < CURRENT_DATE) AS ya_paso, (fecha <= CURRENT_DATE) AS ya_empezo FROM eventos_cultgo WHERE id = $1;`,
+      `SELECT *, (fecha < ${HOY_SQL}) AS ya_paso, (fecha <= ${HOY_SQL}) AS ya_empezo FROM eventos_cultgo WHERE id = $1;`,
       [id]
     );
     if (!rows.length) {
@@ -102,6 +111,10 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
       return res.status(400).json({ error: 'La foto no es válida' });
     }
     try {
+      const { rows: [actual] } = await pool.query('SELECT foto FROM usuarios WHERE uid = $1;', [req.usuario.uid]);
+      if (!(await fotoPropia(foto, req.usuario.uid, actual?.foto))) {
+        return res.status(400).json({ error: 'Sube la foto desde tu cuenta' });
+      }
       await pool.query('UPDATE usuarios SET foto = $2 WHERE uid = $1;', [req.usuario.uid, foto]);
       res.json({ foto });
     } catch (error) {
@@ -161,16 +174,25 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
     }
   });
 
-  // manda los recordatorios de eventos de hoy y mañana que falten
+  // manda los recordatorios de eventos de hoy y mañana que falten.
+  // Primero se "apartan" marcandolos como enviados en un solo UPDATE: si dos revisiones corren
+  // al mismo tiempo, cada recordatorio lo aparta solo una (la otra ya no lo ve con enviado_en NULL).
+  // Si el correo falla, se regresa a NULL para intentarlo en la siguiente revision.
   const revisarRecordatorios = async () => {
     const { rows } = await pool.query(
-      `SELECT r.uid, u.correo, u.nombre AS persona, e.*, (e.fecha = CURRENT_DATE) AS es_hoy
-       FROM recordatorios r
-       JOIN usuarios u ON u.uid = r.uid
-       JOIN eventos_cultgo e ON e.id = r.evento_id
-       WHERE r.enviado_en IS NULL
-         AND e.estado IN ('activo', 'reprogramado')
-         AND e.fecha BETWEEN CURRENT_DATE AND CURRENT_DATE + 1;`
+      `WITH apartados AS (
+         UPDATE recordatorios r SET enviado_en = NOW()
+         FROM eventos_cultgo e
+         WHERE e.id = r.evento_id
+           AND r.enviado_en IS NULL
+           AND e.estado IN ('activo', 'reprogramado')
+           AND e.fecha BETWEEN ${HOY_SQL} AND ${HOY_SQL} + 1
+         RETURNING r.uid, r.evento_id
+       )
+       SELECT a.uid, u.correo, u.nombre AS persona, e.*, (e.fecha = ${HOY_SQL}) AS es_hoy
+       FROM apartados a
+       JOIN usuarios u ON u.uid = a.uid
+       JOIN eventos_cultgo e ON e.id = a.evento_id;`
     );
     for (const fila of rows) {
       const cuando = fila.es_hoy ? 'hoy' : 'mañana';
@@ -185,14 +207,17 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
         ],
         boton: { texto: 'Ver el evento', url: enlaceEvento(fila.id) },
       });
-      if (enviado) {
-        await pool.query('UPDATE recordatorios SET enviado_en = NOW() WHERE uid = $1 AND evento_id = $2;', [fila.uid, fila.id]);
+      if (!enviado) {
+        await pool.query('UPDATE recordatorios SET enviado_en = NULL WHERE uid = $1 AND evento_id = $2;', [fila.uid, fila.id]);
       }
     }
   };
 
-  // se revisa al arrancar y cada 30 minutos
-  const revisarSinRomper = () => revisarRecordatorios().catch((e) => console.error('Error mandando recordatorios:', e));
+  // se revisa al arrancar y cada 30 minutos (recordatorios y avisos a seguidores que fallaron)
+  const revisarSinRomper = () => {
+    revisarRecordatorios().catch((e) => console.error('Error mandando recordatorios:', e));
+    reintentarAvisos().catch((e) => console.error('Error reintentando avisos a seguidores:', e));
+  };
   setTimeout(revisarSinRomper, 5000);
   setInterval(revisarSinRomper, 30 * 60 * 1000);
 
@@ -236,7 +261,7 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
   // cuando se publica un evento, avisa a quien sigue a ese artista o lugar (una sola vez por evento)
   const avisarSeguidores = async (eventoId) => {
     const { rows: [evento] } = await pool.query(
-      `SELECT * FROM eventos_cultgo WHERE id = $1 AND fecha >= CURRENT_DATE AND estado IN ('activo', 'reprogramado');`,
+      `SELECT * FROM eventos_cultgo WHERE id = $1 AND fecha >= ${HOY_SQL} AND estado IN ('activo', 'reprogramado');`,
       [eventoId]
     );
     if (!evento) return;
@@ -249,13 +274,14 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
       [normalizar(evento.artista), normalizar(evento.lugar)]
     );
     for (const fila of rows) {
+      // se aparta el aviso antes de mandarlo (para no mandarlo dos veces)...
       const { rowCount } = await pool.query(
         'INSERT INTO avisos_seguidos (uid, evento_id) VALUES ($1, $2) ON CONFLICT DO NOTHING;',
         [fila.uid, evento.id]
       );
       if (!rowCount) continue; // ya se le aviso de este evento
       const hora = horaDeBD(evento.hora);
-      await enviarCorreo({
+      const enviado = await enviarCorreo({
         para: fila.correo,
         asunto: fila.tipo === 'artista' ? `${evento.artista} tiene un evento nuevo` : `Nuevo evento en ${evento.lugar}`,
         titulo: fila.tipo === 'artista' ? `${evento.artista} vuelve a tocar` : `Nuevo evento en ${evento.lugar}`,
@@ -265,7 +291,22 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
         ],
         boton: { texto: 'Ver el evento', url: enlaceEvento(evento.id) },
       });
+      // ...y si el correo fallo se quita, para que la siguiente revision lo intente otra vez
+      if (!enviado) {
+        await pool.query('DELETE FROM avisos_seguidos WHERE uid = $1 AND evento_id = $2;', [fila.uid, evento.id]);
+      }
     }
+  };
+
+  // los avisos que fallaron se reintentan en la revision de cada 30 minutos, solo para eventos
+  // publicados en los ultimos 2 dias (asi quien empieza a seguir a un artista no recibe
+  // avisos de eventos viejos)
+  const reintentarAvisos = async () => {
+    const { rows } = await pool.query(
+      `SELECT id FROM eventos_cultgo
+       WHERE creado_en > NOW() - INTERVAL '2 days' AND fecha >= ${HOY_SQL} AND estado IN ('activo', 'reprogramado');`
+    );
+    for (const { id } of rows) await avisarSeguidores(id);
   };
 
   const avisarSinRomper = (eventoId) =>
@@ -323,12 +364,8 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
       if (!datos[campo]) errores.push(`Falta ${{ nombre: 'el nombre del evento', artista: 'el artista', fecha: 'la fecha', lugar: 'el lugar' }[campo]}`);
     }
     errores.push(...validarEvento(datos));
-    if (datos.fecha && !errores.length) {
-      const [dia, mes, anio] = datos.fecha.split('/').map(Number);
-      const hoy = new Date();
-      if (new Date(anio, mes - 1, dia) < new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) {
-        errores.push('La fecha del evento ya pasó');
-      }
+    if (datos.fecha && !errores.length && fechaABD(datos.fecha) < hoyISO()) {
+      errores.push('La fecha del evento ya pasó');
     }
     if (!enlaceValido(datos.enlaceSpotify) || !enlaceValido(datos.enlaceYoutube)) {
       errores.push('Los enlaces deben empezar con https://');
@@ -339,6 +376,9 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
     if (errores.length) return res.status(400).json({ error: errores.join('. ') });
 
     try {
+      if (datos.imagen?.startsWith('/uploads/') && !(await fotoPropia(datos.imagen, req.usuario.uid))) {
+        return res.status(400).json({ error: 'Sube la foto desde tu cuenta' });
+      }
       const { rows: [{ pendientes }] } = await pool.query(
         "SELECT COUNT(*)::int AS pendientes FROM propuestas WHERE uid = $1 AND estado = 'pendiente';",
         [req.usuario.uid]
@@ -386,47 +426,94 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
     }
   });
 
-  // admins: aprobar (con el id del evento ya publicado) o rechazar (con un motivo)
+  // correo a quien mando la propuesta cuando se publica o se rechaza
+  const avisarRevision = (fila, estado, motivo) =>
+    enviarCorreo({
+      para: fila.autor_correo,
+      asunto: estado === 'aprobada' ? `¡Publicamos "${fila.nombre}"!` : `Revisamos tu propuesta "${fila.nombre}"`,
+      titulo: estado === 'aprobada' ? '¡Tu evento ya está en CultGo!' : 'No pudimos publicar tu propuesta',
+      parrafos: estado === 'aprobada'
+        ? [`Gracias por compartir <b>${escapar(fila.nombre)}</b>. Ya cualquiera puede verlo en la página.`]
+        : [
+            `Revisamos <b>${escapar(fila.nombre)}</b> y por ahora no la publicamos.`,
+            ...(motivo ? [`Motivo: ${escapar(motivo)}`] : []),
+            'Puedes corregirla y mandarla otra vez cuando quieras.',
+          ],
+      boton: estado === 'aprobada'
+        ? { texto: 'Ver el evento', url: enlaceEvento(fila.evento_id) }
+        : { texto: 'Ir a Mi cuenta', url: `${SITIO_URL}/mi-cuenta` },
+    });
+
+  const YA_REVISADA = { aprobada: 'ya se publicó', rechazada: 'ya se rechazó' };
+
+  // 404 si la propuesta no existe, 409 si alguien mas ya la reviso
+  const responderNoPendiente = async (res, cliente, id) => {
+    const { rows: [actual] } = await cliente.query('SELECT estado FROM propuestas WHERE id = $1;', [id]);
+    if (!actual) return res.status(404).json({ error: 'Propuesta no encontrada' });
+    return res.status(409).json({ error: `Esta propuesta ${YA_REVISADA[actual.estado] ?? 'ya fue revisada'}. Recarga la lista.` });
+  };
+
+  // admins: publicar una propuesta. El evento se crea y la propuesta se marca como aprobada en
+  // una sola transaccion: si algo falla no queda nada a medias, y reintentar no duplica el evento.
+  app.post('/api/propuestas/:id/publicar', requiereAdmin, async (req, res) => {
+    const id = leerNumero(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Esa propuesta no existe' });
+    const { errores, query, valores } = prepararNuevoEvento(req.body ?? {});
+    if (errores) return res.status(400).json({ error: errores.join('. ') });
+
+    const cliente = await pool.connect();
+    try {
+      await cliente.query('BEGIN');
+      // FOR UPDATE: si dos admins la publican al mismo tiempo, el segundo espera y luego ve que ya no esta pendiente
+      const { rows: [pendiente] } = await cliente.query(
+        "SELECT id FROM propuestas WHERE id = $1 AND estado = 'pendiente' FOR UPDATE;",
+        [id]
+      );
+      if (!pendiente) {
+        await cliente.query('ROLLBACK');
+        return await responderNoPendiente(res, cliente, id);
+      }
+      const { rows: [evento] } = await cliente.query(query, valores);
+      const { rows: [fila] } = await cliente.query(
+        `UPDATE propuestas p SET estado = 'aprobada', motivo = NULL, evento_id = $2, revisado_en = NOW()
+         FROM usuarios u
+         WHERE p.id = $1 AND u.uid = p.uid
+         RETURNING p.*, u.correo AS autor_correo, u.nombre AS autor_nombre;`,
+        [id, evento.id]
+      );
+      await cliente.query('COMMIT');
+
+      res.status(201).json({ propuesta: aPropuesta(fila), eventoId: evento.id });
+      avisarRevision(fila, 'aprobada');
+      avisarSinRomper(evento.id);
+    } catch (error) {
+      await cliente.query('ROLLBACK').catch(() => {});
+      errorBD(res, 'publicando la propuesta', error);
+    } finally {
+      cliente.release();
+    }
+  });
+
+  // admins: rechazar una propuesta (con un motivo). Solo si sigue pendiente.
   app.patch('/api/propuestas/:id', requiereAdmin, async (req, res) => {
     const id = leerNumero(req.params.id);
-    const estado = req.body?.estado;
     const motivo = String(req.body?.motivo ?? '').trim().slice(0, 500);
-    const eventoId = estado === 'aprobada' ? leerNumero(req.body?.eventoId) : null;
     if (!id) return res.status(400).json({ error: 'Esa propuesta no existe' });
-    if (!['aprobada', 'rechazada'].includes(estado)) {
-      return res.status(400).json({ error: 'El estado debe ser aprobada o rechazada' });
-    }
-    if (estado === 'aprobada' && !eventoId) {
-      return res.status(400).json({ error: 'Falta el evento que se publicó con esta propuesta' });
+    if (req.body?.estado !== 'rechazada') {
+      return res.status(400).json({ error: 'Para publicar una propuesta usa "Revisar y publicar"' });
     }
 
     try {
       const { rows: [fila] } = await pool.query(
-        `UPDATE propuestas p SET estado = $2, motivo = $3, evento_id = $4, revisado_en = NOW()
+        `UPDATE propuestas p SET estado = 'rechazada', motivo = $2, revisado_en = NOW()
          FROM usuarios u
-         WHERE p.id = $1 AND u.uid = p.uid
+         WHERE p.id = $1 AND u.uid = p.uid AND p.estado = 'pendiente'
          RETURNING p.*, u.correo AS autor_correo, u.nombre AS autor_nombre;`,
-        [id, estado, motivo || null, eventoId]
+        [id, motivo || null]
       );
-      if (!fila) return res.status(404).json({ error: 'Propuesta no encontrada' });
+      if (!fila) return await responderNoPendiente(res, pool, id);
       res.json(aPropuesta(fila));
-
-      // aviso a quien la mando
-      enviarCorreo({
-        para: fila.autor_correo,
-        asunto: estado === 'aprobada' ? `¡Publicamos "${fila.nombre}"!` : `Revisamos tu propuesta "${fila.nombre}"`,
-        titulo: estado === 'aprobada' ? '¡Tu evento ya está en CultGo!' : 'No pudimos publicar tu propuesta',
-        parrafos: estado === 'aprobada'
-          ? [`Gracias por compartir <b>${escapar(fila.nombre)}</b>. Ya cualquiera puede verlo en la página.`]
-          : [
-              `Revisamos <b>${escapar(fila.nombre)}</b> y por ahora no la publicamos.`,
-              ...(motivo ? [`Motivo: ${escapar(motivo)}`] : []),
-              'Puedes corregirla y mandarla otra vez cuando quieras.',
-            ],
-        boton: estado === 'aprobada'
-          ? { texto: 'Ver el evento', url: enlaceEvento(eventoId) }
-          : { texto: 'Ir a Mi cuenta', url: `${SITIO_URL}/mi-cuenta` },
-      });
+      avisarRevision(fila, 'rechazada', motivo);
     } catch (error) {
       errorBD(res, 'revisando la propuesta', error);
     }
@@ -473,7 +560,7 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
       return res.status(400).json({ error: 'Elige de 1 a 5 estrellas' });
     }
     if (texto.length > 1000) return res.status(400).json({ error: 'La reseña puede tener hasta 1000 caracteres' });
-    if (foto && !/^\/uploads\/[\w-]+\.(jpg|png|webp)$/.test(foto)) {
+    if (foto && !FOTO_VALIDA.test(foto)) {
       return res.status(400).json({ error: 'La foto no es válida' });
     }
 
@@ -483,6 +570,13 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
       if (evento.estado === 'cancelado') return res.status(400).json({ error: 'Este evento se canceló' });
       if (!evento.ya_empezo && evento.estado !== 'finalizado') {
         return res.status(400).json({ error: 'Podrás dejar tu reseña cuando el evento haya pasado' });
+      }
+      const { rows: [anterior] } = await pool.query(
+        'SELECT foto FROM resenas WHERE evento_id = $1 AND uid = $2;',
+        [evento.id, req.usuario.uid]
+      );
+      if (!(await fotoPropia(foto, req.usuario.uid, anterior?.foto))) {
+        return res.status(400).json({ error: 'Sube la foto desde tu cuenta' });
       }
       const { rows: [fila] } = await pool.query(
         `INSERT INTO resenas (evento_id, uid, calificacion, texto, foto) VALUES ($1, $2, $3, $4, $5)
@@ -548,10 +642,13 @@ module.exports = (app, pool, { aEvento, validarEvento, valorBD }) => {
     if (!Array.isArray(mensajes) || mensajes.some((m) => typeof m !== 'object' || m === null || typeof m.texto !== 'string')) {
       return res.status(400).json({ error: 'No se pudo guardar el historial' });
     }
-    const recortados = mensajes.slice(-MAX_MENSAJES_HISTORIAL);
-    const json = JSON.stringify(recortados);
-    if (Buffer.byteLength(json) > MAX_BYTES_HISTORIAL) {
-      return res.status(413).json({ error: 'El historial es demasiado grande' });
+    // se guardan los ultimos 40 mensajes; si aun pesan mas de 200 KB (cada respuesta lleva
+    // sus eventos completos), se quitan los mas viejos hasta que quepan
+    let recortados = mensajes.slice(-MAX_MENSAJES_HISTORIAL);
+    let json = JSON.stringify(recortados);
+    while (recortados.length && Buffer.byteLength(json) > MAX_BYTES_HISTORIAL) {
+      recortados = recortados.slice(1);
+      json = JSON.stringify(recortados);
     }
     try {
       await pool.query(

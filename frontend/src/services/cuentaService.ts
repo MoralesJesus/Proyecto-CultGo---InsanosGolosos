@@ -1,4 +1,4 @@
-import type { DatosCuenta, DatosPropuesta, MiResena, Propuesta, Resena, Seguido } from "../types";
+import type { DatosCuenta, DatosPropuesta, Evento, MiResena, Propuesta, Resena, Seguido } from "../types";
 import { pedir } from "./api";
 
 // funciones con cuenta (backend/cuenta.js); todas mandan el token de Firebase
@@ -29,8 +29,15 @@ export const misPropuestas = () => pedir<Propuesta[]>("/api/cuenta/propuestas");
 export const obtenerPropuestas = (estado: Propuesta["estado"] = "pendiente") =>
   pedir<Propuesta[]>(`/api/propuestas?estado=${estado}`);
 
-export const revisarPropuesta = (id: number, cambios: { estado: "aprobada"; eventoId: number } | { estado: "rechazada"; motivo: string }) =>
-  pedir<Propuesta>(`/api/propuestas/${id}`, { method: "PATCH", body: JSON.stringify(cambios) });
+// publica la propuesta como evento (el backend crea el evento y la aprueba en una sola transaccion)
+export const publicarPropuesta = (id: number, evento: Omit<Evento, "id">) =>
+  pedir<{ propuesta: Propuesta; eventoId: number }>(`/api/propuestas/${id}/publicar`, {
+    method: "POST",
+    body: JSON.stringify(evento),
+  });
+
+export const rechazarPropuesta = (id: number, motivo: string) =>
+  pedir<Propuesta>(`/api/propuestas/${id}`, { method: "PATCH", body: JSON.stringify({ estado: "rechazada", motivo }) });
 
 // ---------- reseñas ----------
 

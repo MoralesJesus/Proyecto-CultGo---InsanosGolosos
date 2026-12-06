@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { EstadoPropuesta, Propuesta } from "../../types";
-import { obtenerPropuestas, revisarPropuesta } from "../../services/cuentaService";
+import { obtenerPropuestas, rechazarPropuesta } from "../../services/cuentaService";
 import { urlImagen } from "../../utils/imagenes";
 import { EsqueletoLista } from "../../components/comun/Esqueletos";
 import { useTitulo } from "../../hooks/useTitulo";
@@ -48,7 +48,7 @@ export default function AdminPropuestas() {
     if (!rechazando) return;
     setGuardando(true);
     try {
-      await revisarPropuesta(rechazando.id, { estado: "rechazada", motivo: motivo.trim() });
+      await rechazarPropuesta(rechazando.id, motivo.trim());
       setPropuestas((lista) => lista.filter((p) => p.id !== rechazando.id));
       setRechazando(null);
       setMotivo("");

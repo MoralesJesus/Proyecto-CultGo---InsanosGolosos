@@ -6,9 +6,9 @@ import type { NombreIcono } from "../components/comun/Icono";
 import { useTitulo } from "../hooks/useTitulo";
 
 const PROMESAS: { icono: NombreIcono; titulo: string; texto: string }[] = [
-  { icono: "oculto", titulo: "Sin cuenta, sin datos", texto: "Ver eventos, buscar, usar el mapa y el asistente no guarda nada tuyo." },
-  { icono: "mapa", titulo: "Tu ubicación es tuya", texto: "Si la compartes, se usa solo en tu navegador para calcular distancias." },
-  { icono: "escudo", titulo: "No vendemos tus datos", texto: "No los compartimos con terceros y no usamos publicidad." },
+  { icono: "oculto", titulo: "Sin cuenta, sin datos", texto: "Ver eventos, buscar y usar el mapa no guarda nada tuyo." },
+  { icono: "mapa", titulo: "Tu ubicación es tuya", texto: "Si la compartes, solo se usa para calcular distancias en ese momento. No la guardamos." },
+  { icono: "escudo", titulo: "No vendemos tus datos", texto: "No los vendemos ni los usamos para publicidad." },
 ];
 
 const DATOS: { icono: NombreIcono; titulo: string; texto: string }[] = [
@@ -58,6 +58,20 @@ export default function Privacidad() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className="texto-seccion tarjeta-texto">
+          <h2><Icono nombre="chat" /> El asistente con inteligencia artificial</h2>
+          <p>
+            Para entender lo que escribes, el asistente manda tu mensaje a un servicio de inteligencia artificial
+            externo. Solo se envía el texto del mensaje: no tu nombre, tu correo ni tu ubicación. Aun así, no escribas
+            datos personales en el chat.
+          </p>
+          <p>
+            Los eventos que te muestra salen siempre de nuestra base de datos, no de la inteligencia artificial. Tu
+            conversación se guarda en tu cuenta para que la veas en cualquier dispositivo, y puedes borrarla cuando
+            quieras.
+          </p>
         </section>
 
         <div className="texto-dos-columnas">

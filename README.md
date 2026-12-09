@@ -420,6 +420,9 @@ Por ahora, el proyecto se encuentra en etapa de planeación, por lo que todavía
 | `003_cuentas_de_usuario.sql` | Usuarios, favoritos, recordatorios, seguidos, propuestas, reseñas e historial del asistente |
 | `004_foto_de_perfil.sql` | Foto de perfil opcional de cada usuario |
 | `005_imagenes_y_creado_en.sql` | Quién subió cada foto (y el límite diario) y cuándo se publicó cada evento |
+| `006_indices_y_restricciones.sql` | Índices que faltaban; la base rechaza eventos sin fecha, con coordenadas fuera de rango o con nombre/artista en blanco |
+
+`npm run migrar` anota cada migración en la tabla `migraciones_aplicadas` y la siguiente vez solo corre las nuevas. Cada una va en una transacción: si falla, no queda a medias.
 
 > **Antes de migrar una base con datos, saca un respaldo** (`pg_dump -U postgres cultgo > respaldo.sql`). La migración 002 convierte la fecha y la hora de texto a `DATE`/`TIME` y ese cambio no se deshace solo.
 

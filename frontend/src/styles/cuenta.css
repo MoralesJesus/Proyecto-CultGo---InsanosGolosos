@@ -1694,6 +1694,10 @@
   color: var(--cempasuchil);
 }
 
+.tarjeta-texto p + p {
+  margin-top: var(--e-3);
+}
+
 /* proponer: pasos */
 .pasos {
   display: grid;

@@ -14,4 +14,11 @@ const pool = new Pool({
   port: process.env.DB_PORT,
 });
 
+// Si PostgreSQL se reinicia (por ejemplo, al actualizarse el servidor) corta las conexiones y pg
+// avisa con un evento 'error'. Sin nadie que lo escuche, Node se cierra y la API se cae.
+// Basta con anotarlo: el pool descarta esa conexion y abre otra en la siguiente consulta.
+const avisar = (error) => console.error('Se corto una conexion con PostgreSQL:', error.message);
+pool.on('error', avisar); // conexiones libres
+pool.on('connect', (cliente) => cliente.on('error', avisar)); // conexiones en uso (transacciones)
+
 module.exports = pool;

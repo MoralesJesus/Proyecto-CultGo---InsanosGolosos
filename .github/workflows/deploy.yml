@@ -1,0 +1,96 @@
+# Publica CultGo! en el VPS cada vez que se hace merge a main.
+#
+# 1. "Revisar": corre las pruebas del backend y construye el frontend.
+#    Si algo falla, NO se publica (la pagina sigue con la version anterior).
+# 2. "Publicar": entra al VPS por SSH y corre ~/actualizar.sh (el mismo script
+#    que se usa a mano: git pull, dependencias, migraciones, build y reinicio).
+#
+# Necesita estos Secrets en GitHub (Settings -> Secrets and variables -> Actions):
+#   VPS_HOST         IP del servidor
+#   VPS_USUARIO      usuario de SSH (root)
+#   VPS_LLAVE_SSH    llave PRIVADA solo para GitHub Actions (no la de una persona)
+#   VPS_KNOWN_HOSTS  la huella del servidor (linea de known_hosts), para no conectarse a un impostor
+# Mientras falte alguno, el paso de publicar se salta sin marcar error.
+#
+# Tambien se puede correr a mano: pestaña Actions -> "Publicar en el VPS" -> Run workflow.
+
+name: Publicar en el VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# un solo deploy a la vez; si hay dos merges seguidos, el segundo espera al primero
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    name: Revisar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Pruebas del backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm test
+
+      - name: Revisar y construir el frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+  publicar:
+    name: Publicar
+    needs: revisar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CONFIGURADO: ${{ secrets.VPS_HOST != '' && secrets.VPS_USUARIO != '' && secrets.VPS_LLAVE_SSH != '' && secrets.VPS_KNOWN_HOSTS != '' }}
+    steps:
+      - name: Avisar si faltan los Secrets
+        if: env.CONFIGURADO != 'true'
+        run: echo "::notice::Faltan los Secrets del VPS (VPS_HOST, VPS_USUARIO, VPS_LLAVE_SSH, VPS_KNOWN_HOSTS). No se publico; corre actualizar.sh a mano."
+
+      - name: Preparar la llave SSH
+        if: env.CONFIGURADO == 'true'
+        env:
+          LLAVE: ${{ secrets.VPS_LLAVE_SSH }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$LLAVE" > ~/.ssh/cultgo_deploy
+          chmod 600 ~/.ssh/cultgo_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Correr actualizar.sh en el VPS
+        if: env.CONFIGURADO == 'true'
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          USUARIO: ${{ secrets.VPS_USUARIO }}
+        run: |
+          ssh -i ~/.ssh/cultgo_deploy -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            "$USUARIO@$HOST" "~/actualizar.sh"
+
+      - name: Borrar la llave
+        if: always()
+        run: rm -f ~/.ssh/cultgo_deploy
